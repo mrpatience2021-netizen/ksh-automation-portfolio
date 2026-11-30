@@ -276,13 +276,26 @@ export function AiCustomToolsTab({ onZoom }: AiLabTabProps) {
                 </div>
 
                 {tool.href && (
-                  <Link
-                    href={tool.href}
-                    className="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-xl bg-[#141923] hover:bg-[#2563EB] text-white text-xs font-display font-semibold transition"
-                  >
-                    <span>{tool.hrefLabel ?? '열기'}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={tool.href}
+                      className="inline-flex items-center justify-center gap-1.5 flex-1 px-4 py-2.5 rounded-xl bg-[#141923] hover:bg-[#2563EB] text-white text-xs font-display font-semibold transition"
+                    >
+                      <span>{tool.hrefLabel ?? '열기'}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
+                    {tool.directUrl && (
+                      <a
+                        href={tool.directUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-surface-container-low hover:bg-[#dce9ff] border border-outline-variant/45 text-on-surface text-xs font-semibold transition shrink-0"
+                      >
+                        <span>{tool.directUrlLabel ?? '새 탭'}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-primary" />
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
             </article>

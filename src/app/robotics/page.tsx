@@ -5,11 +5,15 @@ import {
   Activity,
   BookOpen,
   Bot,
+  Box,
   Compass,
   Cpu,
   Database,
+  ExternalLink,
   FileCode2,
   FileText,
+  Maximize2,
+  Play,
   Wrench,
 } from 'lucide-react';
 import SubpageBreadcrumb from '@/components/SubpageBreadcrumb';
@@ -24,6 +28,7 @@ import {
   WorkspacePdfModal,
   type LightboxPayload,
 } from '@/components/workspace/WorkspaceMedia';
+import FullscreenLabModal from '@/components/workspace/FullscreenLabModal';
 import {
   RoboticsHandshakeTab,
   RoboticsLuaTab,
@@ -38,6 +43,7 @@ import {
   RoboticsTeachingTab,
 } from '@/components/robotics/RoboticsFieldLogTabs';
 import { ROBOTICS_VISUAL_GUIDE_PDF } from '@/data/roboticsData';
+import { BRILS_3D_LAB, type PortableLabConfig } from '@/data/portableLabs';
 
 type LabSubTab = 'mission-lab' | 'handshake' | 'lua';
 type RefSubTab = 'concepts' | 'cli';
@@ -47,11 +53,11 @@ const ROBOTICS_PILLARS: [PillarCardMeta, PillarCardMeta, PillarCardMeta] = [
   {
     id: 'lab',
     badge: 'PILLAR 01 · LAB',
-    countLabel: '3 Interactive Labs',
-    title: 'Lab · 2D 미션 랩 · 핸드셰이크 · Lua',
+    countLabel: '3D Modal + 3 Labs',
+    title: 'Lab · 3D 자유 랩 · 2D 미션 · 핸드셰이크',
     description:
-      '2D 협동로봇팔·AMR 미션 시뮬레이터, PLC↔로봇 7신호 실시간 I/O 핸드셰이크 & 브릴스 Lua 아카이브',
-    tags: ['2D 미션 랩', 'I/O 핸드셰이크', '브릴스 Lua'],
+      '전체화면 3D 6축·AMR 자유 Lua 랩(팝업) + 2D 미션 시뮬레이터, 7신호 I/O 핸드셰이크 & Lua 아카이브',
+    tags: ['3D 자유 랩 (NEW)', '2D 미션 랩', 'I/O · Lua'],
     icon: Bot,
   },
   {
@@ -84,13 +90,29 @@ export default function RoboticsWorkspacePage() {
 
   const [lightboxItem, setLightboxItem] = useState<LightboxPayload | null>(null);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [activePortableLab, setActivePortableLab] = useState<PortableLabConfig | null>(null);
+
+  const handleCloseLabModal = useCallback(() => {
+    setActivePortableLab(null);
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.replace(/^#/, '').toLowerCase();
+      if (h === 'lab-3d' || h === '3d-lab') {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    }
+  }, []);
 
   const applyHashRoute = useCallback((rawHash: string) => {
     const hash = rawHash.replace(/^#/, '').toLowerCase();
     if (!hash) return;
 
     let targetId = '';
-    if (hash === 'mission-lab' || hash === 'mission') {
+    if (hash === 'lab-3d' || hash === '3d-lab') {
+      setActivePillar('lab');
+      setLabTab('mission-lab');
+      setActivePortableLab(BRILS_3D_LAB);
+      targetId = 'lab-3d';
+    } else if (hash === 'mission-lab' || hash === 'mission') {
       setActivePillar('lab');
       setLabTab('mission-lab');
       targetId = 'mission-lab';
@@ -155,6 +177,72 @@ export default function RoboticsWorkspacePage() {
           activePillar={activePillar}
           onSelect={setActivePillar}
         />
+
+        {/* Flagship 3D Standalone Sandbox Launcher Banner (Visible inside Pillar 1: Lab) */}
+        {activePillar === 'lab' && (
+          <section
+            id="lab-3d"
+            aria-label="BRILS 3D 자유 실습 Lua 랩 전체화면 실행"
+            className="scroll-mt-24 mb-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141923] via-[#1c2638] to-[#213145] text-white border border-[#2563EB]/45 p-5 sm:p-6 shadow-glass-dark"
+          >
+            <div className="pointer-events-none absolute -right-20 -top-20 w-64 h-64 rounded-full bg-[#2563EB]/25 blur-3xl" />
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2563EB] text-white font-mono text-[10.5px] font-bold shadow-sm">
+                    <Box className="w-3.5 h-3.5" />
+                    {BRILS_3D_LAB.badge}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10.5px] font-semibold text-sky-200">
+                    {BRILS_3D_LAB.status}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 font-mono text-[10.5px] font-bold text-emerald-300">
+                    3-Pane 전체화면 팝업 실행
+                  </span>
+                </div>
+
+                <h3 className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
+                  {BRILS_3D_LAB.title}
+                </h3>
+                <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed max-w-3xl">
+                  {BRILS_3D_LAB.description}
+                </p>
+
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {BRILS_3D_LAB.highlights.map((item) => (
+                    <span
+                      key={item}
+                      className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-medium text-sky-100"
+                    >
+                      ✓ {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap lg:flex-col items-stretch gap-2.5 shrink-0 lg:w-56">
+                <button
+                  type="button"
+                  onClick={() => setActivePortableLab(BRILS_3D_LAB)}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2563EB] hover:bg-blue-600 text-white text-xs sm:text-sm font-display font-bold shadow-[0_10px_28px_-6px_rgba(37,99,235,0.65)] transition hover:scale-[1.02] cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>전체화면 3D 랩 실행</span>
+                  <Maximize2 className="w-3.5 h-3.5 opacity-85" />
+                </button>
+                <a
+                  href={BRILS_3D_LAB.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-semibold transition"
+                >
+                  <span>새 탭에서 단독 열기</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Contextual Segmented Sub-Tab Bar */}
         {activePillar === 'lab' && (
@@ -229,6 +317,11 @@ export default function RoboticsWorkspacePage() {
         open={pdfModalOpen}
         onClose={() => setPdfModalOpen(false)}
         doc={ROBOTICS_VISUAL_GUIDE_PDF}
+      />
+      <FullscreenLabModal
+        open={Boolean(activePortableLab)}
+        onClose={handleCloseLabModal}
+        lab={activePortableLab}
       />
     </div>
   );

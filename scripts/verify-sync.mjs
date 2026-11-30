@@ -80,6 +80,7 @@ const dataFiles = [
   'src/data/plcData.ts',
   'src/data/roboticsData.ts',
   'src/data/aiData.ts',
+  'src/data/portableLabs.ts',
 ];
 
 let checkedLinks = 0;
@@ -125,7 +126,7 @@ for (const rel of dataFiles) {
   lines.forEach((line, idx) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
-    for (const m of line.matchAll(/\b(?:url|image|thumbnail|photoSrc|heroImageLocal):\s*['"](\/(?:docs|images)\/[^'"]+)['"]/g)) {
+    for (const m of line.matchAll(/\b(?:url|directUrl|image|thumbnail|photoSrc|heroImageLocal):\s*['"](\/(?:docs|images|labs)\/[^'"]+)['"]/g)) {
       const assetUrl = m[1];
       checkedAssets += 1;
       const diskPath = path.join(ROOT, 'public', assetUrl.replace(/^\//, ''));

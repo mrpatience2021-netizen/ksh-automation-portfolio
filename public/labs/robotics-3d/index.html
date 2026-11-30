@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRILS 3D Robotics & AMR Lua Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="hmi-shell">
+    <!-- Top BRILS HMI Status Bar -->
+    <header class="hmi-topbar">
+      <div class="hmi-brand">
+        <span class="hmi-logo">B</span>
+        <div>
+          <div class="hmi-title">BRILS 3D Robotics &amp; AMR Lua Lab</div>
+          <div class="hmi-sub">6-Axis Cobot Kinematics · Bidirectional Lua · PLC I/O · Nav2 LiDAR</div>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist">
+        <button type="button" class="mode-btn is-active" data-mode="arm">6축 협동로봇 랩 (BRILS 3D)</button>
+        <button type="button" class="mode-btn" data-mode="amr">자율이동로봇 랩 (AMR · Nav2 3D)</button>
+      </div>
+
+      <div class="hmi-right">
+        <span class="status-pill is-idle" id="hmiStatusPill">IDLE · POWER ON</span>
+        <div class="speed-group" title="시뮬레이션 속도 배율">
+          <button type="button" class="speed-btn" data-speed="0.5">0.5x</button>
+          <button type="button" class="speed-btn is-active" data-speed="1">1x</button>
+          <button type="button" class="speed-btn" data-speed="2">2x</button>
+        </div>
+        <button type="button" class="btn-outline" id="btnToggleTheme" title="라이트 / 다크 모드 전환">☀️ 라이트</button>
+        <button type="button" class="btn-outline" id="btnOpenGuides">공정 셋업 · 복붙 허브</button>
+        <button type="button" class="btn-emg" id="btnEmgStop" title="비상정지 (즉시 중단)">EMG 정지</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane Industrial Workbench -->
+    <main class="hmi-workbench">
+      <!-- LEFT PANEL: Teaching Pendant (Arm) OR AMR Controller (AMR) -->
+      <aside class="pane-left">
+        <!-- Arm Left Controls -->
+        <div id="armLeftPanel" class="left-stack">
+          <div class="sub-tabs" role="tablist">
+            <button type="button" class="sub-tab is-active" data-ltab="jog">조그 (Joint / XYZ)</button>
+            <button type="button" class="sub-tab" data-ltab="poses">포즈 변수</button>
+            <button type="button" class="sub-tab" data-ltab="plc">가상 PLC I/O</button>
+          </div>
+
+          <!-- Tab 1: Joint & Cartesian Jog -->
+          <div id="ltab-jog" class="ltab-body is-active">
+            <div class="section-card">
+              <div class="sec-head">
+                <span class="sec-title">관절 조그 (Joint · deg)</span>
+                <div class="mini-steps" id="jointStepSelect">
+                  <button type="button" data-jstep="1">1°</button>
+                  <button type="button" class="is-active" data-jstep="5">5°</button>
+                  <button type="button" data-jstep="15">15°</button>
+                </div>
+              </div>
+              <div id="jointSliders" class="slider-stack"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="sec-head">
+                <span class="sec-title">직교좌표 조그 (TCP XYZ · RPY)</span>
+                <div class="mini-steps" id="cartStepSelect">
+                  <button type="button" data-cstep="10">10mm</button>
+                  <button type="button" class="is-active" data-cstep="25">25mm</button>
+                  <button type="button" data-cstep="50">50mm</button>
+                </div>
+              </div>
+              <div id="cartSliders" class="slider-stack"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="sec-head">
+                <span class="sec-title">그리퍼 &amp; 빠른 동작</span>
+              </div>
+              <div class="quick-grid">
+                <button type="button" class="btn-soft" id="btnGripOpen">그리퍼 열기 (Open)</button>
+                <button type="button" class="btn-soft" id="btnGripClose">그리퍼 닫기 (Close)</button>
+                <button type="button" class="btn-soft" id="btnGoHome">HOME 복귀</button>
+                <button type="button" class="btn-soft" id="btnQuickSavePose">+ 현재 자세 포즈 저장</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Pose Variables -->
+          <div id="ltab-poses" class="ltab-body">
+            <div class="section-card">
+              <div class="sec-head">
+                <span class="sec-title">새 포즈 변수 고정 (현재 TCP 저장)</span>
+              </div>
+              <div class="pose-add-row">
+                <input type="text" id="newPoseName" class="hmi-input" placeholder="변수명 (예: P_CUSTOM_1)" />
+                <button type="button" class="btn-blue" id="btnAddPose">저장</button>
+              </div>
+              <p class="hint-text">저장된 변수는 오른쪽 Lua 에디터에서 <code>MoveJ(변수명)</code> / <code>MoveL(변수명)</code>로 바로 호출됩니다.</p>
+            </div>
+            <div id="poseList" class="pose-list"></div>
+          </div>
+
+          <!-- Tab 3: Virtual PLC I/O -->
+          <div id="ltab-plc" class="ltab-body">
+            <div class="section-card">
+              <div class="sec-head">
+                <span class="sec-title">PLC → 로봇 입력 (DI · 클릭 토글)</span>
+                <label class="inline-check">
+                  <input type="checkbox" id="chkAutoAck" checked />
+                  <span>Auto-Ack</span>
+                </label>
+              </div>
+              <div id="plcDiList" class="io-list"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="sec-head">
+                <span class="sec-title">로봇 → PLC 출력 (DO · 실시간 LED)</span>
+                <button type="button" class="btn-xs" id="btnPlcReset">I/O 리셋</button>
+              </div>
+              <div id="plcDoList" class="io-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AMR Left Controls -->
+        <div id="amrLeftPanel" class="left-stack is-hidden">
+          <div class="section-card">
+            <div class="sec-head">
+              <span class="sec-title">AMR 실시간 텔레메트리</span>
+              <span class="mono-badge" id="amrBatteryBadge">BAT 86%</span>
+            </div>
+            <div class="amr-stats">
+              <div><small>MAP X (m)</small><strong id="amrStatX">-3.80</strong></div>
+              <div><small>MAP Y (m)</small><strong id="amrStatY">-2.30</strong></div>
+              <div><small>YAW (deg)</small><strong id="amrStatYaw">0.0°</strong></div>
+              <div><small>STATE</small><strong id="amrStatState">IDLE</strong></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="sec-head">
+              <span class="sec-title">빠른 목적지 (Nav2 A* Goal)</span>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="btn-soft" data-amr-wp="RACK_A">RACK A 이동</button>
+              <button type="button" class="btn-soft" data-amr-wp="RACK_B">RACK B 이동</button>
+              <button type="button" class="btn-soft" data-amr-wp="STATION_B">STATION B 이동</button>
+              <button type="button" class="btn-soft" data-amr-wp="DOCK">충전 도크 복귀</button>
+            </div>
+            <p class="hint-text">3D 공장 바닥의 원하는 위치를 직접 클릭해도 A* 우회 경로로 자율주행합니다.</p>
+          </div>
+
+          <div class="section-card">
+            <div class="sec-head">
+              <span class="sec-title">수동 조그 (WASD / 방향 버튼)</span>
+            </div>
+            <div class="dpad">
+              <div></div>
+              <button type="button" class="dpad-btn" data-drive="fwd">▲ 전진</button>
+              <div></div>
+              <button type="button" class="dpad-btn" data-drive="left">◀ 좌회전</button>
+              <button type="button" class="dpad-btn" data-drive="stop">● 정지</button>
+              <button type="button" class="dpad-btn" data-drive="right">▶ 우회전</button>
+              <div></div>
+              <button type="button" class="dpad-btn" data-drive="back">▼ 후진</button>
+              <div></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="sec-head">
+              <span class="sec-title">금지구역 &amp; 맵 제어</span>
+            </div>
+            <label class="toggle-line">
+              <span>중앙 통로 Keepout 금지구역 활성화</span>
+              <input type="checkbox" id="chkKeepout" />
+            </label>
+            <button type="button" class="btn-soft" id="btnAmrReset" style="width:100%; margin-top:8px;">AMR 초기 위치 리셋</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER PANEL: 3D WebGL Viewport + Live HUD -->
+      <section class="pane-center">
+        <!-- Warning Banner (Singularity / Reach / EMG) -->
+        <div class="alarm-banner is-hidden" id="alarmBanner"></div>
+
+        <!-- 3D Mount Containers -->
+        <div class="viewport-wrap">
+          <div id="armViewport" class="gl-canvas-host"></div>
+          <div id="amrViewport" class="gl-canvas-host is-hidden"></div>
+
+          <!-- Top-Left Camera & Workcell Controls Overlay -->
+          <div class="hud-top-left">
+            <div class="hud-pill-group">
+              <button type="button" class="hud-btn" data-cam="iso">Iso</button>
+              <button type="button" class="hud-btn" data-cam="top">Top</button>
+              <button type="button" class="hud-btn" data-cam="front">Front</button>
+              <button type="button" class="hud-btn" data-cam="side">Side</button>
+            </div>
+            <div class="hud-pill-group" id="armHudTools">
+              <button type="button" class="hud-btn" id="btnClearTrails">궤적 지우기</button>
+              <button type="button" class="hud-btn" id="btnResetCell">작업물 리셋</button>
+              <button type="button" class="hud-btn" id="btnToggleObstacle">장애물 기둥</button>
+            </div>
+          </div>
+
+          <!-- Top-Right Legend -->
+          <div class="hud-top-right" id="armLegend">
+            <span class="legend-item"><i class="dot-cyan"></i>MoveJ (관절 곡선)</span>
+            <span class="legend-item"><i class="dot-green"></i>MoveL (직선 보간)</span>
+            <span class="legend-item"><i class="dot-rgb"></i>RGB = XYZ</span>
+          </div>
+          <div class="hud-top-right is-hidden" id="amrLegend">
+            <span class="legend-item"><i class="dot-green"></i>360° LiDAR 스캔</span>
+            <span class="legend-item"><i class="dot-cyan"></i>A* Nav2 경로</span>
+            <span class="legend-item">바닥 클릭 = 목표 이동</span>
+          </div>
+
+          <!-- Bottom Telemetry Strip -->
+          <div class="hud-bottom" id="armTelemetryBar">
+            <div class="tele-group">
+              <span class="tele-label">TCP (mm)</span>
+              <span class="tele-val" id="hudTcpPos">X:420.0  Y:0.0  Z:320.0</span>
+            </div>
+            <div class="tele-group">
+              <span class="tele-label">RPY (deg)</span>
+              <span class="tele-val" id="hudTcpRpy">Rx:180.0  Ry:0.0  Rz:0.0</span>
+            </div>
+            <div class="tele-group">
+              <span class="tele-label">GRIPPER</span>
+              <span class="tele-val" id="hudGripper">OPEN</span>
+            </div>
+            <div class="tele-group">
+              <span class="tele-label">J5 (특이점 감시)</span>
+              <span class="tele-val" id="hudJ5">86.0° (안전)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Bidirectional BRILS Lua IDE & Console -->
+      <aside class="pane-right">
+        <div class="ide-header">
+          <div class="ide-title-row">
+            <span class="sec-title">BRILS Lua 스크립트 에디터</span>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="btn-xs" id="btnClearLua" title="에디터를 비우고 내 Lua 스크립트 새로 작성">새로 쓰기</button>
+              <button type="button" class="btn-xs" id="btnCopyLua">Lua 복사</button>
+            </div>
+          </div>
+          <div class="preset-row">
+            <select id="presetSelect" class="hmi-select" aria-label="공정 예제 선택"></select>
+            <button type="button" class="btn-xs" id="btnShowCurrentGuide" title="현재 선택한 공정의 현장 셋업 가이드 보기">셋업 가이드</button>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="transport-bar">
+          <button type="button" class="btn-run" id="btnRunLua">▶ 실행</button>
+          <button type="button" class="btn-trans" id="btnPauseLua">⏸ 일시정지</button>
+          <button type="button" class="btn-trans" id="btnStepLua">⏭ 한 줄</button>
+          <button type="button" class="btn-trans" id="btnStopLua">⏹ 정지</button>
+        </div>
+
+        <!-- Editable Code Area with Line Numbers & Active Line Bar -->
+        <div class="editor-wrap">
+          <div class="editor-gutter" id="editorGutter" aria-hidden="true">1</div>
+          <div class="editor-highlight-layer">
+            <div class="active-line-bar" id="activeLineBar"></div>
+          </div>
+          <textarea id="luaEditor" class="lua-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+
+        <!-- API Quick Reference Strip -->
+        <div class="api-strip" id="apiQuickStrip">
+          <code>MoveJ(P, spd)</code>
+          <code>MoveL(P, spd)</code>
+          <code>pose_trans(P, {z=80})</code>
+          <code>set_gripper(true)</code>
+          <code>wait_di(pin, true, sec)</code>
+          <code>set_do(pin, true)</code>
+        </div>
+
+        <!-- Robot Console Output -->
+        <div class="console-wrap">
+          <div class="console-head">
+            <span class="sec-title">실행 콘솔 &amp; 알람 로그</span>
+            <button type="button" class="btn-xs" id="btnClearConsole">지우기</button>
+          </div>
+          <div id="consoleLog" class="console-body"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Industrial Process Setup & Copy Modal -->
+  <div class="modal-backdrop is-hidden" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="guideModalTitle">실무 공정 셋업 &amp; Lua 템플릿 허브</h2>
+          <p>현장에서 가장 자주 쓰이는 Pick &amp; Place, 컨베이어 연동, 2×2 팔레타이징, PLC 핸드셰이크, AMR 우회 공정을 바로 불러오거나 복사하세요.</p>
+        </div>
+        <button type="button" class="btn-outline" id="btnCloseGuides">닫기 ✕</button>
+      </div>
+      <div class="modal-body" id="guideModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <script type="module" src="./ui/app.js"></script>
+</body>
+</html>

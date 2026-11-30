@@ -153,9 +153,9 @@ export const SPEC_TILES: SpecTileItem[] = [
         href: '/plc',
       },
       {
-        title: '2D 로봇팔·AMR 미션 랩 & 브릴스 Lua · ROS 2 아키텍처',
-        subtitle: '2-DOF IK · 360° LiDAR · I/O 핸드셰이크 · Rosbag2 진단 정리',
-        href: '/robotics#mission-lab',
+        title: 'BRILS 3D 6축·AMR Lua 랩 & 2D 미션 시뮬레이터',
+        subtitle: 'Three.js 6-DOF IK · 양방향 Lua IDE · 3D 컨베이어·PLC · 360° LiDAR',
+        href: '/robotics#lab-3d',
       },
     ],
     sectorLinks: [
@@ -388,7 +388,12 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
         href: '/plc',
       },
       {
-        title: '로보틱스 랩 — 2D 로봇팔·AMR 미션 랩 · 핸드셰이크 · Lua',
+        title: '로보틱스 3D 자유 실습 Lua 랩 (전체화면 팝업)',
+        subtitle: '6축 FK/IK 조그 · 양방향 Lua 디버깅 · 3D 컨베이어·AMR A* 주행',
+        href: '/robotics#lab-3d',
+      },
+      {
+        title: '로보틱스 2D 미션 랩 · 핸드셰이크 · Lua 아카이브',
         subtitle: '실시간 2-DOF IK · 360° LiDAR · 7신호 I/O 매핑 및 표준 코드 뷰어',
         href: '/robotics#mission-lab',
       },

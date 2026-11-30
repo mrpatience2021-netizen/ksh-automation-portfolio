@@ -19,6 +19,9 @@ export interface CustomToolProject {
   features: string[];
   href?: string;
   hrefLabel?: string;
+  /** 독립 전체화면 실행 URL (예: /labs/robotics-3d/index.html) */
+  directUrl?: string;
+  directUrlLabel?: string;
   external?: boolean;
   /** 추후 public/images/ai/ 에 캡처 추가 시 자동 노출됩니다. */
   thumbnail?: string;
@@ -120,6 +123,24 @@ export const AIN_GOLF_SHOWCASE = {
 };
 
 export const CUSTOM_TOOLS_ARCHIVE: CustomToolProject[] = [
+  {
+    id: 'brills-3d-lua-lab',
+    badge: '3D WEBGL SANDBOX',
+    status: '운영 중 · 전체화면 팝업',
+    title: 'BRILS 3D 6축 협동로봇 · AMR 자유 실습 Lua 랩',
+    summary:
+      'Three.js WebGL과 순수 4×4 행렬 6-DOF 수치 IK(Z-Up), 비동기 Lua 인터프리터를 결합한 3-Pane 산업용 HMI 워크벤치. 6축 관절/직교 조그, 포즈 변수 저장, 3D 컨베이어·포토센서 PLC 연동, 3D AMR A* 자율주행 및 실무 7대 공정 허브를 전체화면 모달로 실행합니다.',
+    stack: ['Three.js WebGL', '6-DOF DLS IK', 'Async Lua IDE', '3D Nav2 A* · LiDAR'],
+    features: [
+      '6축 관절(J1~J6)·직교(XYZ·RPY) 조그 + 포즈 변수 저장 → Lua 에디터 양방향 삽입',
+      '3D 컨베이어(DO_3)·포토센서(DI_4) 가상 PLC 연동 & |J5|<8° 특이점 감시',
+      '실무 7대 공정(Pick&Place·팔레타이징·장애물 회피·AMR Keepout 우회) 복붙 허브 내장',
+    ],
+    href: '/robotics#lab-3d',
+    hrefLabel: '3D 전체화면 랩 실행',
+    directUrl: '/labs/robotics-3d/index.html',
+    directUrlLabel: '새 탭',
+  },
   {
     id: 'melsec-plc-hub',
     badge: 'LIVE ENGINEERING TOOL',
