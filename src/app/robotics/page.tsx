@@ -184,10 +184,10 @@ export default function RoboticsWorkspacePage() {
 
       <div className="relative z-10 max-w-[1340px] mx-auto px-5 sm:px-6 lg:px-8 py-5 lg:py-6">
         <SubpageBreadcrumb
-          sectionCode="03. ROBOTICS & ROS 2 · 3-PILLAR WORKSPACE"
-          sectionTitle="협동로봇 제어 · Lua 스크립트 · ROS 2 랩"
-          subtitle="PLC↔협동로봇 2-Way I/O 핸드셰이크 시뮬레이터(Lab), 기구학·ROS 2 CLI 교본(Reference), 브릴스 티칭·Rosbag2 오류 재현 기록(Field Log)을 통합한 로보틱스 워크스페이스입니다."
-          rightBadge="BRILS 6-Axis · Lua · ROS 2 Jazzy/Humble"
+          sectionCode="01. ROBOTICS & ROS 2 · CORE WORKSPACE"
+          sectionTitle="BRILS 협동로봇 실물 제어 · Lua 워크벤치 · ROS 2 랩"
+          subtitle="BRILS 16종 공식 레시피·8종 워크셀 3D 시뮬레이터와 .jspf 워크벤치(Lab), 기구학·MoveIt 2·ROS 2 CLI 교본(Reference), 브릴스 티칭·Rosbag2 오류 재현 로그(Field Log)를 통합한 핵심 로보틱스 워크스페이스입니다."
+          rightBadge="BRILS 6-Axis · Lua · ROS 2 Jazzy · MoveIt 2"
         />
 
         <ThreePillarSwitcher

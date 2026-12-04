@@ -51,7 +51,10 @@ export function SiteUIProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <SiteUIContext.Provider value={{ openPdfModal, closePdfModal, showToast, copyText }}>
-      {children}
+      {/* PDF 모달이 열린 상태에서 인쇄(@media print) 시 배경 웹페이지(헤더·본문·푸터)를 100% 숨겨 단일 A4 요약본만 출력 */}
+      <div className={pdfOpen ? 'no-print flex-1 flex flex-col' : 'flex-1 flex flex-col'}>
+        {children}
+      </div>
 
       {/* Floating Toast */}
       {toastMsg && (

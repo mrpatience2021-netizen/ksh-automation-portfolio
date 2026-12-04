@@ -2,12 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Globe, Play, TrendingUp, Users } from 'lucide-react';
+import { ArrowUpRight, Cpu, Globe, Layers, Play } from 'lucide-react';
 import { CORE_CAPABILITIES, HERO_METRICS, SITE_META } from '@data/site';
 
 const METRIC_ICONS = {
-  trending_up: TrendingUp,
-  groups: Users,
+  cpu: Cpu,
+  layers: Layers,
   public: Globe,
 };
 
@@ -92,6 +92,9 @@ export default function HomePage() {
                       <span className="text-[13.5px] leading-[1.35] font-bold block text-on-surface group-hover:text-on-primary mt-1">
                         {metric.title}
                       </span>
+                      <span className="text-[11px] leading-[1.35] text-on-surface-variant group-hover:text-inverse-on-surface/85 block mt-0.5 line-clamp-1">
+                        {metric.subtitle}
+                      </span>
                     </div>
                   </Link>
                 );
@@ -126,7 +129,7 @@ export default function HomePage() {
                     setHeroSrc(SITE_META.heroImageFallback);
                   }
                 }}
-                alt="김성현 글로벌 자동화 아키텍트 로보틱스 3D 비주얼"
+                alt="김성현 협동로봇·ROS 2 글로벌 자동화 엔지니어 3D 비주얼"
                 className="w-full h-full object-cover object-center rounded-xl transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
 
@@ -198,13 +201,13 @@ export default function HomePage() {
                 {card.id === 'plc' && (
                   <div className="absolute -right-5 -bottom-7 w-44 h-44 pointer-events-none opacity-25 group-hover:opacity-45 group-hover:scale-105 transition-all duration-500">
                     <svg className="w-full h-full" fill="none" viewBox="0 0 200 200" aria-hidden="true">
-                      <circle cx="100" cy="100" r="80" stroke="#38bdf8" strokeDasharray="6 4" strokeOpacity="0.4" strokeWidth="2" />
-                      <path d="M 30 100 A 70 70 0 0 1 170 100" stroke="#38bdf8" strokeDasharray="140 200" strokeLinecap="round" strokeWidth="6" />
-                      <circle cx="100" cy="100" r="50" stroke="#2563eb" strokeWidth="1.5" />
-                      <text fill="#38bdf8" fontFamily="monospace" fontSize="18" fontWeight="700" textAnchor="middle" x="100" y="94">
+                      <circle cx="100" cy="100" r="80" stroke="#004ac6" strokeDasharray="6 4" strokeOpacity="0.4" strokeWidth="2" />
+                      <path d="M 30 100 A 70 70 0 0 1 170 100" stroke="#2563eb" strokeDasharray="140 200" strokeLinecap="round" strokeWidth="6" />
+                      <circle cx="100" cy="100" r="50" stroke="#004ac6" strokeWidth="1.5" />
+                      <text fill="#004ac6" fontFamily="monospace" fontSize="18" fontWeight="700" textAnchor="middle" x="100" y="94">
                         18
                       </text>
-                      <text fill="#94a3b8" fontFamily="monospace" fontSize="10" letterSpacing="0.1em" textAnchor="middle" x="100" y="112">
+                      <text fill="#475569" fontFamily="monospace" fontSize="10" letterSpacing="0.1em" textAnchor="middle" x="100" y="112">
                         SEQ STEP
                       </text>
                     </svg>
@@ -214,15 +217,15 @@ export default function HomePage() {
                 {card.id === 'robotics' && (
                   <div className="absolute -right-6 -bottom-6 w-44 h-44 pointer-events-none opacity-25 group-hover:opacity-45 group-hover:scale-105 transition-all duration-500">
                     <svg className="w-full h-full" fill="none" viewBox="0 0 200 200" aria-hidden="true">
-                      <line stroke="#004ac6" strokeDasharray="3 3" strokeWidth="1" x1="20" x2="180" y1="100" y2="100" />
-                      <line stroke="#004ac6" strokeDasharray="3 3" strokeWidth="1" x1="100" x2="100" y1="20" y2="180" />
-                      <circle cx="100" cy="100" r="75" stroke="#2563eb" strokeDasharray="5 5" strokeWidth="1.5" />
-                      <circle cx="100" cy="100" r="50" stroke="#2563eb" strokeWidth="1.5" />
-                      <circle cx="100" cy="50" fill="#2563eb" r="5" />
-                      <circle cx="150" cy="100" fill="#2563eb" r="5" />
-                      <circle cx="70" cy="130" fill="#2563eb" r="5" />
-                      <polyline points="100,100 100,50 150,100 70,130" stroke="#2563eb" strokeLinecap="round" strokeWidth="1.5" />
-                      <text fill="#004ac6" fontFamily="monospace" fontSize="11" fontWeight="700" x="132" y="85">
+                      <line stroke="#38bdf8" strokeDasharray="3 3" strokeWidth="1" x1="20" x2="180" y1="100" y2="100" />
+                      <line stroke="#38bdf8" strokeDasharray="3 3" strokeWidth="1" x1="100" x2="100" y1="20" y2="180" />
+                      <circle cx="100" cy="100" r="75" stroke="#38bdf8" strokeDasharray="5 5" strokeWidth="1.5" />
+                      <circle cx="100" cy="100" r="50" stroke="#38bdf8" strokeWidth="1.5" />
+                      <circle cx="100" cy="50" fill="#38bdf8" r="5" />
+                      <circle cx="150" cy="100" fill="#38bdf8" r="5" />
+                      <circle cx="70" cy="130" fill="#38bdf8" r="5" />
+                      <polyline points="100,100 100,50 150,100 70,130" stroke="#38bdf8" strokeLinecap="round" strokeWidth="1.5" />
+                      <text fill="#7dd3fc" fontFamily="monospace" fontSize="11" fontWeight="700" x="132" y="85">
                         J3: 74.2°
                       </text>
                     </svg>

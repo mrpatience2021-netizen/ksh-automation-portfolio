@@ -42,22 +42,22 @@ export interface SkillProofCategory {
 
 export const IMPACT_METRICS = [
   {
-    label: 'REVENUE HANDLING',
-    value: '연 80억+',
-    title: '하나골프 베트남·라오스 총괄',
-    detail: '하나허브 ERP · GDS(TOPAS/Sabre) 항공 하드블럭 · DMC 원가/수익 정산',
+    label: 'CORE TECH',
+    value: 'BRILS · ROS 2 · PLC',
+    title: '협동로봇 실물 제어 · RViz2/MoveIt 2 · I/O 연동',
+    detail: '2026.10 ~ 2026.12 (3개월 집중) · BRILS 실물 제어 · ROS 2 Jazzy · MELSEC I/O 연동',
   },
   {
-    label: 'EPC SCALE UP',
-    value: '60 → 180명',
-    title: 'KITCO 외국 선주사 페이롤 3배 확장',
-    detail: 'Chevron·Total·BP·Inpex 전담 · 거제지사 팀장 발령 및 조직 리딩',
+    label: 'SELF-BUILT TOOLS',
+    value: '자체 구축 웹 툴 3종',
+    title: '3D 로보틱스 랩 · BRILS 워크벤치 · PLC 시뮬레이터',
+    detail: '16종 레시피 3D 워크셀 · .jspf 린터/204 API · MELSEC 18종 래더 시뮬레이터',
   },
   {
-    label: 'GLOBAL FIELD',
-    value: '3개국 7년+',
-    title: '베트남 · 필리핀 · 홍콩 현장 총괄',
-    detail: '비즈니스 영어 · 베트남어 회화 · 대규모 VIP 및 위기 상황 즉각 통제',
+    label: 'GLOBAL FIELD PM',
+    value: '해외 4개국 12년+',
+    title: '글로벌 EPC(60→180명) · 연 80억 ERP · 비즈니스 영어',
+    detail: '베트남·필리핀·홍콩·말레이시아 · 영어 비즈니스 · 베트남어 회화',
   },
 ];
 
@@ -105,8 +105,8 @@ export const GLOBAL_TRADE_CARDS: GlobalTradeCard[] = [
   },
   {
     id: 'overseas',
-    badge: '해외 3개국 7년+ 현장',
-    title: '베트남(거주 6년+) · 세부(2년) · 홍콩(1년)',
+    badge: '해외 4개국 12년+ 현장',
+    title: '베트남(6년+) · 필리핀(2년) · 홍콩(1년) · 말레이시아(2년)',
     period: '2010 ~ 2024',
     bullets: [
       'VIP·비즈니스·컨벤션 바이어/셀러 영어 통역 및 대규모 일정 통제',

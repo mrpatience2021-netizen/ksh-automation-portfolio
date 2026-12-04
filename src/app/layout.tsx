@@ -4,10 +4,17 @@ import { SiteUIProvider } from '@/components/SiteUIProvider';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 
+import { PROFILE_IDENTITY } from '@/data/profileIdentity';
+
 export const metadata: Metadata = {
-  title: '김성현 | Ricky Kim — 로봇·PLC 글로벌 자동화 아키텍트 (2026)',
-  description:
-    '로봇·PLC 글로벌 자동화 전문가로의 여정. 현장을 움직이는 글로벌 실무자 김성현(Ricky Kim)의 통합 포트폴리오 웹앱.',
+  title: PROFILE_IDENTITY.seoTitle,
+  description: PROFILE_IDENTITY.positioning,
+  openGraph: {
+    title: PROFILE_IDENTITY.seoTitle,
+    description: PROFILE_IDENTITY.positioning,
+    type: 'website',
+    locale: 'ko_KR',
+  },
 };
 
 export default function RootLayout({

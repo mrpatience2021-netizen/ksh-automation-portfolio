@@ -225,10 +225,10 @@ export default function PlcLabPage() {
 
       <div className="relative z-10 max-w-[1340px] mx-auto px-5 sm:px-6 lg:px-8 py-5 lg:py-6">
         <SubpageBreadcrumb
-          sectionCode="02. PLC AUTOMATION · 3-PILLAR WORKSPACE"
-          sectionTitle="MELSEC Q06UDEH 엔지니어링 워크스페이스"
-          subtitle="실습 툴(Lab), 시각 교본·치트시트(Reference), 현장 CS 누적 기록(Field Log)의 3-Pillar 구조로 계속 확장되는 PLC 실무 허브입니다."
-          rightBadge="Q06UDEH · GX Works2/3 · FR-E700 · F3 RUN"
+          sectionCode="02. PLC BRIDGE · 3-PILLAR WORKSPACE"
+          sectionTitle="MELSEC Q06UDEH PLC 연동 학습 허브"
+          subtitle="MELSEC PLC(GX Works2/3 기초·진행 중) 기본 시퀀스·인버터·HMI 기초와 로봇-PLC 2-Way I/O 핸드셰이크 연동을 실습(Lab), 교본(Reference), 현장 CS 로그(Field Log)로 체계화한 학습 허브입니다."
+          rightBadge="Q06UDEH 기초 · 2-Way I/O · FR-E700 · HMI"
         />
 
         {/* ===================================================================

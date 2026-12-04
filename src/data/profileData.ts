@@ -1,3 +1,5 @@
+import { PROFILE_IDENTITY } from './profileIdentity';
+
 export interface ProofItem {
   title: string;
   subtitle?: string;
@@ -27,6 +29,19 @@ export interface HrProfileInfo {
     label: string;
     sublabel: string;
   }[];
+}
+
+export interface CoreSkillCardItem {
+  id: string;
+  tier: 'Core' | 'Bridge' | 'Asset';
+  title: string;
+  accent: 'blue' | 'indigo' | 'lavender' | 'dark';
+  /** ① 상단 기술 알약 태그 */
+  techTags: string[];
+  /** ② 현장에서 활용 가능한 일 (불릿 2~3개) */
+  fieldApplications: string[];
+  /** ③ 내부 페이지 이동 링크 버튼 */
+  links: SectorLink[];
 }
 
 export type SpecIconKey =
@@ -59,14 +74,14 @@ export interface SpecTileItem {
   sectorLinks?: SectorLink[];
 }
 
-export type CareerFilterKey = 'all' | 'automation' | 'global';
+export type CareerFilterKey = 'core' | 'robotics' | 'global' | 'side' | 'all';
 
 export interface CareerTimelineItem {
   id: string;
   period: string;
   title: string;
   org: string;
-  track: 'automation' | 'global';
+  track: 'robotics' | 'global' | 'side';
   trackLabel: string;
   summary: string;
   highlights: string[];
@@ -84,55 +99,130 @@ export interface SkillProofCategory {
 }
 
 // ============================================================================
-// Zone 1. 상단 인사 카드 (HR Profile Card)
+// Zone 1. 상단 인사 카드 (Single Source of Truth 연동)
 // ============================================================================
 export const HR_PROFILE: HrProfileInfo = {
-  nameKr: '김성현',
-  nameEn: 'Ricky Kim',
+  nameKr: PROFILE_IDENTITY.nameKr,
+  nameEn: PROFILE_IDENTITY.nameEn,
   photoSrc: '/images/profile-main.jpg',
-  positioning: '11년 9개월 글로벌 현장·EPC·ERP 실무에 PLC·협동로봇·AI를 결합한 자동화 엔지니어',
-  location: '충남 천안 쌍용동 · 국내/해외 출장 가능',
-  phone: '010-6467-8463',
-  email: 'mr_patience@naver.com',
-  experienceTotal: '총 경력 11년 9개월 + 자동화 집중',
-  metrics: [
-    {
-      id: 'revenue',
-      value: '연 80억+',
-      label: '하나골프 베트남·라오스 매출 핸들링',
-      sublabel: '하나허브 ERP · GDS · DMC 총괄',
-    },
-    {
-      id: 'epc',
-      value: '60 → 180명',
-      label: 'KITCO 외국 선주사 EPC 3배 확장',
-      sublabel: '거제지사 팀장 · 9+ 대형 해양플랜트',
-    },
-    {
-      id: 'overseas',
-      value: '3개국 7년+',
-      label: '베트남·필리핀·홍콩 현장 운영',
-      sublabel: '비즈니스 영어 · 베트남어 회화',
-    },
-  ],
+  positioning: PROFILE_IDENTITY.positioning,
+  location: PROFILE_IDENTITY.location,
+  phone: PROFILE_IDENTITY.phone,
+  email: PROFILE_IDENTITY.email,
+  experienceTotal: PROFILE_IDENTITY.experienceTotal,
+  metrics: PROFILE_IDENTITY.kpiMetrics.map((m) => ({
+    id: m.id,
+    value: m.value,
+    label: m.label,
+    sublabel: m.sublabel,
+  })),
 };
 
 // ============================================================================
-// Zone 2. 정밀 스펙 벤토 그리드 (4열 × 2행 = 8개 타일 → 클릭 시 글라스 모달)
+// Zone 2. 활용 중심 핵심 역량 4카드 (2×2 그리드 — 상단 기술 알약 + 현장 활용 + 링크)
+// ============================================================================
+export const CORE_SKILL_CARDS: CoreSkillCardItem[] = [
+  {
+    id: 'cobot-control',
+    tier: 'Core',
+    title: '협동로봇 실물 제어',
+    accent: 'dark',
+    techTags: [
+      'BRILS 협동로봇 (BR_Studio / Lua)',
+      'TCP · 페이로드',
+      '실물 그리퍼 I/O',
+      'pose_trans()',
+    ],
+    fieldApplications: [
+      '3종 제어 아키텍처(for형·상태분기형·블록+스크립트 신호 릴레이 하이브리드) 설계',
+      'Tool(-Z)·User Frame(+Z) 기반 3×3·다단 팔레타이징 및 안전 상승(safe_up) 구현',
+      '현장 티칭 수정, 특이점 회피 및 그리퍼 시퀀스 시운전',
+    ],
+    links: [
+      { label: 'BRILS 워크벤치', href: '/robotics#workbench' },
+      { label: '3D 로보틱스 랩', href: '/robotics#lab-3d' },
+    ],
+  },
+  {
+    id: 'ros2-sensors',
+    tier: 'Core',
+    title: 'ROS 2 · 로보틱스 & 센서',
+    accent: 'blue',
+    techTags: [
+      '정·역기구학 (DH/PoE/IK)',
+      'ROS 2 (Jazzy)',
+      'RViz2',
+      'MoveIt 2',
+      'OpenCV',
+      'LiDAR/IMU · EKF',
+    ],
+    fieldApplications: [
+      'URDF/SRDF(ACM) 모델링 및 MoveIt 2 충돌 회피·5단계 Pick & Place 검증',
+      'OpenCV(HSV·윤곽선·캘리브레이션) 비전 인식 및 휠+IMU EKF 센서 융합 이해',
+      'REP-105 TF2 트리 분석 및 CLI·Rosbag2 핵심 4토픽 기반 오류 재현·1차 진단',
+    ],
+    links: [
+      { label: '3D 로보틱스 랩', href: '/robotics#lab-3d' },
+      { label: '프로젝트 아카이브', href: '/robotics#concepts' },
+    ],
+  },
+  {
+    id: 'plc-ai-tools',
+    tier: 'Bridge',
+    title: 'PLC 연동 & AI 현장 도구 제작',
+    accent: 'lavender',
+    techTags: [
+      'MELSEC PLC (GX Works2/3 기초·진행 중)',
+      '인버터·HMI 기초',
+      'Next.js · AI · GCP',
+    ],
+    fieldApplications: [
+      '스캔타임·자기유지·인터록 기본 래더 및 로봇-PLC 2-Way I/O 핸드셰이크(Start/EMG b접점/Busy/Done/Ack) 연동 구조 이해',
+      '현장 매뉴얼·에러코드·.jspf 린터 등 반복 실수를 줄이는 실전 웹/AI 진단 도구 직접 제작·배포',
+    ],
+    links: [
+      { label: 'MELSEC PLC 학습 허브', href: '/plc' },
+      { label: 'AI 현장 도구 아카이브', href: '/ai#tools' },
+    ],
+  },
+  {
+    id: 'global-setup-pm',
+    tier: 'Asset',
+    title: '글로벌 현장 셋업 PM & 커뮤니케이션',
+    accent: 'indigo',
+    techTags: [
+      '해외 4개국 12년+',
+      '글로벌 오일메이저 EPC (KITCO)',
+      'ERP (연 80억)',
+      '비즈니스 영어 · 베트남어',
+    ],
+    fieldApplications: [
+      '영문 설비 매뉴얼·도면 해석 및 해외 법인·현지 엔지니어·발주처 기술 조율',
+      '다국적 현장 인력·일정·VOC 동시 통제 및 셋업 공정 표준화',
+    ],
+    links: [
+      { label: '글로벌 현장 경력 보기', href: '/profile#timeline' },
+      { label: '어학·해외 증빙 확인', href: '/profile#specs' },
+    ],
+  },
+];
+
+// ============================================================================
+// Zone 4 (하단 확인 베리피케이션): 정밀 스펙 8개 컬러 타일 (기본 접힘 토글 → 클릭 시 글라스 모달)
 // ============================================================================
 export const SPEC_TILES: SpecTileItem[] = [
   {
     id: 'education-training',
     icon: 'graduation',
     title: '학습 · 수료',
-    keyword: '자동화 · AI 집중',
+    keyword: '2026.10~12 집중',
     surface: 'dark',
-    modalSubtitle: 'PLC·협동로봇 제어 실무와 클라우드 AI 심화 교육 이수 내역',
+    modalSubtitle: '협동로봇·ROS 2·PLC 연동 집중 교육과 클라우드 AI 심화 이수 내역',
     details: [
       {
-        title: '브릴스 협동로봇 제어 자동화 테크니션 과정',
-        meta: '2026.11 – 2026.12 · 대한상공회의소 충남인력개발원',
-        desc: 'MELSEC Q06UDEH PLC, FR-E700 인버터, 브릴스 6축 협동로봇(Lua), ROS 2, HMI(GT Designer3) 실무 집중 훈련',
+        title: PROFILE_IDENTITY.training.courseTitle,
+        meta: `${PROFILE_IDENTITY.training.periodWithStatus} · ${PROFILE_IDENTITY.training.org}`,
+        desc: '로보틱스 공학 → ROS 2/RViz2·MoveIt 2 검증 → BRILS 실물 협동로봇·그리퍼 제어 → MELSEC PLC I/O 연동 집중 훈련',
       },
       {
         title: 'Google Cloud (GCP) AI 심화 과정 수료',
@@ -145,93 +235,87 @@ export const SPEC_TILES: SpecTileItem[] = [
         desc: '프롬프트 엔지니어링 기반 업무 자동화 및 현장 진단 워크플로우 설계 역량 검증',
       },
     ],
-    tags: ['브릴스 협동로봇 과정', 'GCP AI 심화 36h', 'Google Skills AI Leader'],
+    tags: ['브릴스 협동로봇 과정 (3개월)', 'GCP AI 심화 36h', 'Google Skills AI Leader'],
     proofs: [
+      {
+        title: 'BRILS 3D 6축·AMR Lua 랩 (16종 공식 레시피 · 8종 워크셀)',
+        subtitle: 'Three.js 6-DOF IK · 양방향 Lua IDE · 3D 컨베이어·비전·CNC 머신텐딩',
+        href: '/robotics#lab-3d',
+      },
       {
         title: 'MELSEC Q06UDEH 18종 래더 시뮬레이터 & 시운전 랩',
         subtitle: '직접 구현한 PLC 인터랙티브 검증 도구',
         href: '/plc',
       },
-      {
-        title: 'BRILS 3D 6축·AMR Lua 랩 & 2D 미션 시뮬레이터',
-        subtitle: 'Three.js 6-DOF IK · 양방향 Lua IDE · 3D 컨베이어·PLC · 360° LiDAR',
-        href: '/robotics#lab-3d',
-      },
     ],
     sectorLinks: [
-      { label: 'PLC 랩 보기', href: '/plc' },
       { label: '로보틱스 랩 보기', href: '/robotics' },
+      { label: 'PLC 랩 보기', href: '/plc' },
     ],
   },
   {
     id: 'job-skills',
     icon: 'cpu',
     title: '직무 스킬',
-    keyword: 'PLC · 로봇 · ROS 2',
+    keyword: 'BRILS · ROS 2 · PLC',
     surface: 'blue',
-    modalSubtitle: '제조 자동화 제어·구동·로봇 티칭·시운전 핵심 하드웨어/소프트웨어 스택',
+    modalSubtitle: '협동로봇 실물 제어·ROS 2 시뮬레이션·PLC I/O 연동 핵심 스택',
     details: [
       {
-        title: 'Mitsubishi MELSEC Q06UDEH (GX Works2 / 3)',
-        meta: '래더 제어 · F3 모니터 · 런중 수정',
-        desc: '자기유지·정역 인터록·K1Y20 바이너리 다단 출력·ZCP 범위 판정·스텝 시퀀스 설계 및 트러블슈팅',
+        title: 'BRILS 6축 협동로봇 (BR_Studio / Lua)',
+        meta: 'TCP·페이로드 · 3종 제어 아키텍처 · pose_trans()',
+        desc: 'Tool(-Z)/User Frame(+Z) 팔레타이징, 안전 상승(safe_up), 블록+스크립트 신호 릴레이 하이브리드 시운전',
       },
       {
-        title: 'FREQROL-E700 인버터 제어',
-        meta: 'Pr.79 EXT/혼합 · 드라이 컨택 · 노이즈 대응',
-        desc: 'STF/STR/RH·RM·RL 7단 속도 제어, 동력·신호선 분리 및 실드 1점 접지 노이즈 진단',
+        title: 'ROS 2 (Jazzy) · RViz2 · MoveIt 2 · OpenCV',
+        meta: 'URDF/SRDF(ACM) · TF2 · EKF · Rosbag2',
+        desc: '6축 IK 5단계 Pick & Place, MoveIt 2 충돌 회피, OpenCV 비전 인식, 휠+IMU EKF 융합 및 핵심 4토픽 오류 재현',
       },
       {
-        title: '브릴스 협동로봇 (Lua) & ROS 2 (Jazzy / Humble)',
-        meta: '2-Way I/O 핸드셰이크 · URDF/TF2 · Rosbag2',
-        desc: '::MAIN_LOOP:: 순차 제어, MoveJ/MoveL 특이점 회피, 필수 4대 토픽 기반 현장 오류 오프라인 재현',
-      },
-      {
-        title: 'GT Designer3 (HMI 작화)',
-        meta: 'GOT 산업용 패널 UI/UX',
-        desc: 'PLC 디바이스(M·Y·D) 1:1 매칭 기반 직관적 운전·알람 화면 설계',
+        title: 'Mitsubishi MELSEC Q06UDEH (GX Works2/3 기초·진행 중)',
+        meta: '자기유지·인터록 · 2-Way I/O 핸드셰이크',
+        desc: '스캔타임·기본 래더, FR-E700 인버터·GT Designer3(HMI) 기초 및 로봇-PLC I/O 연동 표준 학습',
       },
     ],
-    tags: ['MELSEC Q06UDEH', 'GX Works2/3', 'FR-E700', 'Brills Lua', 'ROS 2', 'GT Designer3'],
+    tags: ['BRILS Lua', 'ROS 2 Jazzy', 'MoveIt 2', 'OpenCV / EKF', 'MELSEC 기초', '2-Way I/O'],
     sectorLinks: [
-      { label: 'PLC 랩 보기', href: '/plc' },
       { label: '로보틱스 랩 보기', href: '/robotics' },
+      { label: 'PLC 랩 보기', href: '/plc' },
     ],
   },
   {
     id: 'os-tools-build',
     icon: 'terminal',
     title: 'OS · 툴 · 빌드',
-    keyword: 'Linux · ERP · 웹앱',
+    keyword: '웹 툴 3종 · Linux · ERP',
     surface: 'lavender',
-    modalSubtitle: '개발 환경, 풀스택 웹 빌드, 기업 ERP·GDS 및 비즈니스 생산성 툴',
+    modalSubtitle: '자체 구축 로보틱스·PLC 웹 워크벤치 3종, Ubuntu/WSL2, 기업 ERP 및 AI 도구',
     details: [
       {
-        title: 'Ubuntu (WSL2) & 풀스택 웹 프로토타이핑',
-        meta: 'Next.js · Supabase · Vercel',
-        desc: 'WSL2 리눅스 ROS 2 개발 환경 구축 및 AI 협업으로 AIN GOLF MVP 기획~실배포 독학 완수',
+        title: '로보틱스·PLC 실전 웹 도구 3종 자체 제작·배포',
+        meta: 'Next.js · Three.js · Vanilla ESM · Vercel',
+        desc: '3D 6축/AMR 시뮬레이터(16종 레시피), BRILS .jspf 워크벤치(204 API·린터), MELSEC 18종 래더 시뮬레이터 직접 구축',
+      },
+      {
+        title: 'Ubuntu (WSL2) & 풀스택 프로토타이핑',
+        meta: 'ROS 2 WSL2 · Next.js · Supabase · GCP',
+        desc: '리눅스 ROS 2 실습 환경 구축 및 AIN GOLF MVP 기획~실배포 완수',
       },
       {
         title: '기업 ERP & 글로벌 항공 GDS',
-        meta: '하나허브 ERP · TOPAS · Sabre',
-        desc: '연 80억 규모 상품 코드·예약·정산 매칭 및 항공 하드블럭 PNR/수익 실무 운영',
-      },
-      {
-        title: '오피스 · 시각화 · AI 콘텐츠 파이프라인',
-        meta: 'MS Office · 미리캔버스 · CapCut',
-        desc: '엑셀 원가/페이롤/I/O 맵 작성, IR 피칭 제안서, 미리캔버스 시각화 및 CapCut·Vrew OSMU 쇼츠 제작',
+        meta: '하나허브 ERP · TOPAS · Sabre · MS Office',
+        desc: '연 80억 규모 정산·예약·I/O 맵/원가표 작성 및 IR 제안서 시각화',
       },
     ],
-    tags: ['Ubuntu (WSL2)', 'Next.js / Supabase / Vercel', '하나허브 ERP', 'GDS (TOPAS·Sabre)', 'MS Office', '미리캔버스', 'CapCut'],
+    tags: ['3D 로보틱스 랩', 'BRILS 워크벤치', 'PLC 시뮬레이터', 'Ubuntu WSL2', 'Next.js · GCP', '하나허브 ERP'],
     proofs: [
       {
-        title: 'AIN GOLF 하이엔드 골프 플랫폼 MVP (Vercel Live)',
-        subtitle: 'B2C 견적기 · Top 3 발표 · SaaS 요금 캔버스 · Admin ERP',
-        href: 'https://ain-golf-mvp-azu2.vercel.app/',
-        external: true,
+        title: 'BRILS 실전 워크벤치 (.jspf · 16 레시피 · 204 API)',
+        subtitle: '기초 2D 랩 5종 · 5단계 빌더 · 하드웨어 린터 · 3D 1클릭 연동',
+        href: '/robotics#workbench',
       },
     ],
-    sectorLinks: [{ label: 'AI·빌드 쇼케이스 보기', href: '/ai' }],
+    sectorLinks: [{ label: 'AI·현장 도구 보기', href: '/ai#tools' }],
   },
   {
     id: 'languages',
@@ -239,12 +323,12 @@ export const SPEC_TILES: SpecTileItem[] = [
     title: '어학 역량',
     keyword: '영어 · 베트남어',
     surface: 'silver',
-    modalSubtitle: '외국 선주사 PM 전담·컨벤션 통역·해외 6년+ 실무로 검증된 글로벌 커뮤니케이션',
+    modalSubtitle: '외국 선주사 PM 전담·컨벤션 통역·해외 4개국 실무로 검증된 글로벌 커뮤니케이션',
     details: [
       {
-        title: '비즈니스 영어 (실무·통역·협상)',
+        title: '비즈니스 영어 (실무·통역·영문 매뉴얼 해석)',
         meta: '외국 선주사 전담 · 컨벤션 통역 · 미 2사단 파견',
-        desc: 'Chevron·Total·BP 등 글로벌 오일 메이저 PM팀 커뮤니케이션, 홍콩·베트남 비즈니스 컨벤션 통역, 미 2사단 통역 파견 근무(5개월)',
+        desc: 'Chevron·Total·BP 등 글로벌 오일 메이저 PM팀 커뮤니케이션, 영문 설비 매뉴얼·도면 해석, 미 2사단 통역 파견(5개월)',
       },
       {
         title: '베트남어 일상 / 업무 회화',
@@ -252,15 +336,15 @@ export const SPEC_TILES: SpecTileItem[] = [
         desc: '다낭·나트랑·달랏 현지 파트너사·매장 POS 셋업·돌발 현장 이슈를 직접 소통하며 통제',
       },
     ],
-    tags: ['비즈니스 영어', '외국 선주사 PM 소통', '미 2사단 통역 5개월', '베트남어 회화', '컨벤션 통역'],
+    tags: ['비즈니스 영어', '영문 매뉴얼 해석', '외국 선주사 PM 소통', '미 2사단 통역 5개월', '베트남어 회화'],
   },
   {
     id: 'overseas-experience',
     icon: 'globe',
     title: '해외 경험',
-    keyword: '3개국 7년+ 체류',
+    keyword: '해외 4개국 12년+',
     surface: 'blue',
-    modalSubtitle: '베트남·필리핀·홍콩 3개국 장기 체류 및 현지 사업·현장 운영 총괄',
+    modalSubtitle: '베트남·필리핀·홍콩·말레이시아 4개국 글로벌 체류·수학 및 현지 현장 운영 총괄',
     details: [
       {
         title: '베트남 (다낭 · 나트랑 · 달랏 — 6년+ 체류)',
@@ -268,17 +352,17 @@ export const SPEC_TILES: SpecTileItem[] = [
         desc: '하나투어 베트남 VIP·기업 단체 영어 통역 및 일정 총괄, 다낭 갤러리아 매장 POS 시스템 셋업 및 현지 운영',
       },
       {
-        title: '필리핀 세부 (2년 체류)',
-        meta: 'VIP / 골프 전담 가이드 팀장',
-        desc: '현지 가이드 팀 리딩, 영어 현장 운영 및 고객 만족도 관리',
+        title: '필리핀 세부 (2년 체류) · 홍콩 (1년 체류)',
+        meta: 'VIP/골프 팀장 · MHtour Hong Kong 컨벤션 통역',
+        desc: '현지 팀 리딩, 글로벌 박람회·컨벤션 참가 한국 기업 바이어/셀러 영어 통역 및 VIP 비즈니스 운영',
       },
       {
-        title: '홍콩 (1년 체류)',
-        meta: 'MHtour Hong Kong · 컨벤션 통역',
-        desc: '글로벌 박람회·컨벤션 참가 한국 기업 바이어/셀러 통역 및 VIP 비즈니스 세일즈 운영',
+        title: "말레이시아 (Taylor's Univ. 2년 수학) + 글로벌 EPC 현장",
+        meta: '다국적 오일메이저 선주사 PM 전담 (KITCO)',
+        desc: '영문 경영학 수학 및 현대·삼성·대우 조선소 내 해외 선주사 PM팀 전담 관리로 해외 출장·셋업 즉시 대응',
       },
     ],
-    tags: ['베트남 6년+', '필리핀 세부 2년', '홍콩 1년', '해외 셋업 출장 즉시 대응'],
+    tags: ['베트남 6년+', '필리핀 2년', '홍콩 1년', '말레이시아 2년', '해외 셋업 출장 즉시 대응'],
   },
   {
     id: 'certifications',
@@ -288,22 +372,10 @@ export const SPEC_TILES: SpecTileItem[] = [
     surface: 'lavender',
     modalSubtitle: '항공·관광 실무 공인 자격 및 고강도 현장 체력을 뒷받침하는 전문 자격',
     details: [
-      {
-        title: 'TOPAS 항공 예약 골드 자격',
-        meta: '글로벌 항공 GDS 예약·발권 실무',
-      },
-      {
-        title: '관광종사원 공인 자격 2종',
-        meta: '국내여행안내원 · 국내숙박종사원',
-      },
-      {
-        title: '무에타이 1단 (대한무에타이협회)',
-        meta: '고강도 현장 근무·장기 해외 출장을 버티는 기초 체력',
-      },
-      {
-        title: 'PADI 오픈워터 다이버',
-        meta: '수중 환경 침착 대응 및 안전 수칙 준수',
-      },
+      { title: 'TOPAS 항공 예약 골드 자격', meta: '글로벌 항공 GDS 예약·발권 실무' },
+      { title: '관광종사원 공인 자격 2종', meta: '국내여행안내원 · 국내숙박종사원' },
+      { title: '무에타이 1단 (대한무에타이협회)', meta: '고강도 현장 근무·장기 해외 출장을 버티는 기초 체력' },
+      { title: 'PADI 오픈워터 다이버', meta: '수중 환경 침착 대응 및 안전 수칙 준수' },
     ],
     tags: ['TOPAS 예약 골드', '국내여행안내원', '국내숙박종사원', '무에타이 1단', 'PADI 오픈워터'],
   },
@@ -317,7 +389,7 @@ export const SPEC_TILES: SpecTileItem[] = [
     details: [
       {
         title: "Taylor's University — ADP 경영학",
-        meta: '2003 – 2005 · 글로벌 비즈니스 영어 환경 수학',
+        meta: '2003 – 2005 · 말레이시아 글로벌 비즈니스 영어 환경 수학',
         desc: '말레이시아 Taylor’s University 미국대학편입과정(ADP) 경영학 수학으로 실전 영문 커뮤니케이션 기반 확립',
       },
       {
@@ -362,45 +434,73 @@ export const SPEC_TILES: SpecTileItem[] = [
 ];
 
 // ============================================================================
-// Zone 3. 전체 경력 & 프로젝트 타임라인 (2009–2026)
-// (부정적 퇴사 사유, 연봉 금액, 학점 등 감점 요소 일절 미표기)
+// Zone 3. 전체 경력 & 핵심 프로젝트 타임라인 (기본 필터: '로봇·자동화 + 글로벌 현장 핵심')
 // ============================================================================
 export const CAREER_TIMELINE: CareerTimelineItem[] = [
   {
     id: 'brills-2026',
-    period: '2026.11 – 2026.12',
-    title: '브릴스 협동로봇 제어 자동화 테크니션 과정',
-    org: '대한상공회의소 충남인력개발원',
-    track: 'automation',
-    trackLabel: '자동화 · AI · 빌드',
+    period: PROFILE_IDENTITY.training.periodWithStatus,
+    title: PROFILE_IDENTITY.training.courseTitle,
+    org: PROFILE_IDENTITY.training.org,
+    track: 'robotics',
+    trackLabel: '로봇 · 자동화 핵심',
     summary:
-      'MELSEC Q06UDEH PLC, FR-E700 인버터, 브릴스 6축 협동로봇(Lua), ROS 2, GT Designer3(HMI) 실무 집중 과정',
+      '로보틱스 공학 이론 → ROS 2/RViz2 시뮬레이션 검증 → BRILS 실물 협동로봇·그리퍼 제어 → MELSEC PLC I/O 연동까지 이어지는 현장 자동화 집중 과정',
     highlights: [
-      'GX Works2/3 기반 18종 실전 래더(자기유지·정역 인터록·K1Y20 바이너리·ZCP·스텝 시퀀스) 직접 설계 및 50ms 스캔 시뮬레이터 구현',
-      'FR-E700 인버터 Pr.79 EXT/혼합 제어, 드라이 컨택 배선, PWM 노이즈 분리·편단 접지 시운전 트러블슈팅 체계화',
-      '브릴스 협동로봇 ↔ PLC 2-Way I/O 핸드셰이크 Lua(::MAIN_LOOP::) 작성 및 ROS 2(URDF/TF2·Rosbag2 4대 토픽) 진단 구축',
+      '[협동로봇 실물 제어] BRILS 로봇팔·실물 그리퍼 장착 및 TCP/페이로드 세팅, 3종 제어 아키텍처(블록+스크립트 신호 릴레이 포함)·pose_trans() 3×3 팔레타이징·안전 상승(safe_up) 구현',
+      '[ROS 2 · 로보틱스 공학] 정·역기구학·자코비안·특이점 이해 기반 URDF/Xacro, 6축 IK 5단계 Pick & Place(simple_robot_arm2), MoveIt 2 충돌 회피(simple_moveit_arm), ros2_control 및 Rosbag2 핵심 토픽 디버깅 실습',
+      '[비전 · 센서 융합 · Physical AI] 카메라 내부행렬·OpenCV 영상처리(simple_camera_sim), LiDAR·차동/메카넘 기구학, 휠+IMU EKF 센서 융합(my_amr_robot) 및 VLM/VLA 구조 학습',
+      '[PLC · 로봇 연동 기초] MELSEC Q06UDEH 기본 시퀀스(자기유지·인터록)·결선·인버터·HMI 기초 및 로봇-PLC 2-Way I/O 핸드셰이크 연동 표준 학습 (진도 병행 중)',
     ],
-    tags: ['MELSEC Q06UDEH', 'FR-E700', 'Brills Lua', 'ROS 2', 'GT Designer3'],
+    tags: ['BRILS 실물 제어', 'ROS 2 Jazzy / MoveIt 2', 'OpenCV · EKF', 'MELSEC I/O 연동'],
     proofs: [
       {
-        title: 'PLC 랩 — 18종 래더 시뮬레이터 · 시운전 DB',
-        subtitle: 'GX Works2/3 실시간 시뮬레이터 및 Field Issue Log',
-        href: '/plc',
-      },
-      {
-        title: '로보틱스 3D 자유 실습 Lua 랩 (전체화면 팝업)',
-        subtitle: '6축 FK/IK 조그 · 양방향 Lua 디버깅 · 3D 컨베이어·AMR A* 주행',
+        title: '3D 로보틱스 랩',
+        subtitle: '6축 FK/IK 조그 · BRILS 16종 공식 레시피 · 8종 모듈형 3D 워크셀 · AMR Nav2',
         href: '/robotics#lab-3d',
       },
       {
-        title: 'BRILS 실전 워크벤치 (.jspf · 16 레시피 · 204 API · 기초 2D 랩)',
-        subtitle: '5단계 Lua 빌더 · 하드웨어 린터 · 3D 시뮬레이터 1클릭 자동 변환 연동',
+        title: 'BRILS 워크벤치',
+        subtitle: '기초 2D 랩 5종 · 5단계 빌더 · .jspf 린터 · 204 공식 API · 3D 1클릭 연동',
         href: '/robotics#workbench',
       },
       {
-        title: '로보틱스 2D 미션 랩 · 핸드셰이크 · Lua 아카이브',
-        subtitle: '실시간 2-DOF IK · 360° LiDAR · 7신호 I/O 매핑 및 표준 코드 뷰어',
-        href: '/robotics#mission-lab',
+        title: 'MELSEC PLC 허브',
+        subtitle: '18종 래더 시뮬레이터 · K1Y20 바이너리 · 시운전 트러블슈팅 DB',
+        href: '/plc',
+      },
+    ],
+  },
+  {
+    id: 'automation-tools-2026',
+    period: '2026.10 ~ 진행 중',
+    title: '로보틱스·PLC 실전 웹 워크벤치 & 시뮬레이터 자체 구축',
+    org: '현장 시운전·학습용 인터랙티브 웹 도구 3종 직접 설계·배포',
+    track: 'robotics',
+    trackLabel: '자체 웹 툴 · 빌드',
+    summary:
+      '현장 티칭·코딩·I/O 시운전 실수를 줄이기 위해 3D 6축/AMR Lua 시뮬레이터, BRILS .jspf 자동 조립·린터 워크벤치, MELSEC 18종 래더 시뮬레이터를 직접 제작·배포',
+    highlights: [
+      '[3D 6축/AMR Lua 시뮬레이터] Three.js WebGL 6축 FK/IK 조그(최대 오차 0.5mm 이하), 16종 BRILS 공식 레시피, 8종 모듈형 3D 공장 워크셀(팔레타이징·비전·실링·CNC 머신텐딩) 및 360° LiDAR A* 주행 구현',
+      '[BRILS 실전 워크벤치] .jspf/values.json 자동 조립·하드웨어 린터, 16종 현장 레시피, 204 공식 API 역검색, 기초 2D 랩 5종·5단계 Lua 빌더 및 3D 시뮬레이터 1클릭 자동 변환 연동',
+      '[MELSEC PLC 학습 허브] GX Works2/3 18종 실전 래더 시뮬레이터(50ms 스캔), K1Y20 바이너리 계산기, 시운전 트러블슈팅 DB 및 현장 CS 진단 AI 프롬프트 체계화',
+    ],
+    tags: ['3D 6축/AMR 시뮬레이터', 'BRILS .jspf 린터 · 204 API', '16종 레시피', 'MELSEC 18종 래더'],
+    proofs: [
+      {
+        title: '3D 로보틱스 랩 바로 실행',
+        subtitle: '16종 BRILS 공식 레시피 & 8종 워크셀 3D 실시간 구동',
+        href: '/robotics#lab-3d',
+      },
+      {
+        title: 'BRILS 워크벤치 바로 실행',
+        subtitle: '.jspf 자동 조립 · 린터 · 204 API 역검색 스튜디오',
+        href: '/robotics#workbench',
+      },
+      {
+        title: 'MELSEC PLC 18종 래더 시뮬레이터',
+        subtitle: 'GX Works2/3 인터랙티브 시뮬레이터 & 트러블슈팅 DB',
+        href: '/plc#simulator',
       },
     ],
   },
@@ -408,9 +508,9 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     id: 'ain-golf-2025',
     period: '2025.12 – 2026.03',
     title: 'AIN GOLF MVP 독학 개발·배포 & GCP AI 심화',
-    org: '풀스택 웹 빌드 프로젝트 / Google Cloud Platform',
-    track: 'automation',
-    trackLabel: '자동화 · AI · 빌드',
+    org: '풀스택 웹 빌드 사이드 프로젝트 / Google Cloud Platform',
+    track: 'side',
+    trackLabel: 'AI · 웹 · 사이드',
     summary:
       'Next.js·Supabase·Vercel 기반 하이엔드 골프 플랫폼 MVP 기획~실배포 독학 완수 및 GCP AI 심화(36h)·Google Skills AI Leader 수료',
     highlights: [
@@ -436,9 +536,9 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     id: 'osmu-2026',
     period: '2026',
     title: 'AI OSMU 쇼츠 채널 (썰푸는 상점 @ssulshop) 4개월 매일 실행',
-    org: 'AI 콘텐츠 자동화 파이프라인 프로젝트',
-    track: 'automation',
-    trackLabel: '자동화 · AI · 빌드',
+    org: 'AI 콘텐츠 자동화 파이프라인 사이드 프로젝트',
+    track: 'side',
+    trackLabel: 'AI · 웹 · 사이드',
     summary:
       'TTS·Vrew·CapCut 등 AI 파운데이션 툴 파이프라인을 구축해 5대 숏폼 채널에 4개월 이상 하루도 빠짐없이 매일 1건 발행한 실행력',
     highlights: [
@@ -460,7 +560,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: '(주)하나골프 과장 — 베트남·라오스 총괄',
     org: '(주)하나골프 (하나투어 해외골프)',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 현장 · ERP',
     summary:
       '베트남·라오스 전지역 연 80억 매출 물량 핸들링, 하나허브 ERP 정산, GDS(TOPAS·Sabre) 항공 하드블럭 및 DMC 총괄',
     highlights: [
@@ -475,8 +575,8 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     period: '2020.03 – 2024.02',
     title: '해외 현지 사업(다낭 갤러리아 POS 셋업·모스트커피) & 디지털 커머스·유튜브 메타박스',
     org: '베트남 다낭 현지 사업 / 스마트스토어 · 유튜브 메타박스',
-    track: 'automation',
-    trackLabel: '자동화 · AI · 빌드',
+    track: 'global',
+    trackLabel: '글로벌 현장 · 셋업',
     summary:
       '베트남 다낭 갤러리아 POS 시스템 셋업·매장 총괄, 모스트커피 판매사 운영, 스마트스토어 및 유튜브 채널 메타박스 기획·운영',
     highlights: [
@@ -499,7 +599,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: '하나투어 베트남 랜드사 현지가이드 실장',
     org: '하나투어 베트남 (다낭 · 나트랑 · 달랏)',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 현장 · 통역',
     summary:
       '기업 VIP·비즈니스 팀 영어 통역 전담, 대규모 단체 일정 통제 및 연 억대 실적 달성',
     highlights: [
@@ -514,7 +614,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: '팻맨 해외영업 매니저 (수출입·유통 총괄)',
     org: '팻맨 (글로벌 무역상사)',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 무역 · 소싱',
     summary:
       '8개국 글로벌 브랜드 소싱·독점계약, 신용장(L/C)·통관·OEM 및 이마트·GS·쿠팡 온/오프라인 입점 총괄',
     highlights: [
@@ -529,7 +629,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: 'Brain202 IT 채용 컨설턴트 (대기업 헤드헌팅)',
     org: 'Brain202 (삼성동)',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: 'IT HR · 커뮤니케이션',
     summary:
       '삼성SDS·현대카드 등 대기업 IT 핵심 인재 영문 서칭·직무 분석 및 H사 임원면접·최종합격 성사',
     highlights: [
@@ -544,7 +644,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: '(주)BS 울산 중공업 인력 아웃소싱 창업',
     org: '(주)BS 법인 설립',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 EPC · 창업',
     summary:
       '울산 중공업 외국인 PM팀 작업 인력 아웃소싱 법인 설립 총괄 및 1,500명 영문 이력서 DB 구축',
     highlights: [
@@ -559,7 +659,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: 'MHtour Hong Kong 현지가이드 · 컨벤션 통역',
     org: 'MHtour Hong Kong',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 현장 · 통역',
     summary:
       '홍콩 글로벌 박람회·컨벤션 참가 한국 기업 영어 통역 및 VIP 비즈니스 단체 운영',
     highlights: [
@@ -574,7 +674,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: 'KITCO (현 AirswiftKitco) 맨파워팀 팀장 · 거제지사 팀장',
     org: 'KITCO (현대·삼성·대우 조선소 EPC)',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 EPC PM',
     summary:
       'Chevron·Total·BP·Inpex 등 외국 선주사 9+ 대형 EPC 프로젝트 전담 및 파견 페이롤 60명 → 180명 3배 확장',
     highlights: [
@@ -590,7 +690,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     title: '필리핀 세부 현지가이드 팀장 / 대우자동차판매',
     org: '세부 랜드사 (2010.03–2012.02) · 대우자동차판매 (2009.07–2010.01)',
     track: 'global',
-    trackLabel: '글로벌 EPC · 무역 · ERP',
+    trackLabel: '글로벌 현장 · 영업',
     summary:
       '필리핀 세부 VIP·골프 가이드 팀장 2년 리딩 및 대우자동차판매 신차 영업 월 최고 6대 실적 달성',
     highlights: [
@@ -601,48 +701,45 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
   },
 ];
 
-// ============================================================================
-// 인사 카드 하단: 실무 증명 스킬 · 자격증 매트릭스 (막대그래프 금지 — 태그 형태)
-// ============================================================================
+// 하단 확인 베리피케이션 상단: 실무 증명 스킬 · 자격증 매트릭스 (5박스 알약 그리드 · 최신 SSOT 동기화)
 export const SKILL_PROOF_MATRIX: SkillProofCategory[] = [
   {
     id: 'automation',
-    title: 'Automation & Robotics',
-    subtitle: '제어 · 인버터 · 협동로봇',
+    title: 'BRILS · ROS 2 · PLC',
+    subtitle: '협동로봇 · 센서 · I/O 연동',
     accent: 'blue',
     items: [
-      'MELSEC GX Works2/3 (Q06UDEH)',
-      'FREQROL-E700 인버터 (Pr.79 / 다단속도)',
-      'BRILS 6축 협동로봇 정밀 티칭 & Lua',
-      'PLC↔로봇 2-Way I/O 핸드셰이크',
-      'ROS 2 (URDF / TF2 / Rosbag2)',
-      'GT Designer 3 (HMI 작화)',
-      'Linux (WSL2) / 현장 노이즈·접지 진단',
+      'BRILS 6축 협동로봇 실물 제어 (BR_Studio / Lua)',
+      'Tool(-Z)·User Frame(+Z) pose_trans() 팔레타이징',
+      'ROS 2 (Jazzy) · RViz2 · MoveIt 2 · URDF/SRDF',
+      'OpenCV 비전 · LiDAR/IMU EKF · Rosbag2 4토픽',
+      'MELSEC Q06UDEH 기초 · 2-Way I/O 핸드셰이크',
+      'FR-E700 인버터 · GT Designer3 HMI 기초',
     ],
   },
   {
     id: 'global',
     title: 'Global & Language',
-    subtitle: '외국 선주사 · 해외 셋업',
+    subtitle: '외국 선주사 · 해외 4개국',
     accent: 'emerald',
     items: [
-      '영어 비즈니스 (외국 선주사 PM 전담)',
+      '비즈니스 영어 (외국 선주사 PM · 영문 매뉴얼)',
       '미 2사단 통역 파견 근무 (5개월)',
       '경상남도 영어말하기 대회 은상',
       '베트남어 일상·업무 회화',
-      '베트남(6년+)·필리핀(2년)·홍콩(1년) 체류',
+      '베트남(6년+)·필리핀(2년)·홍콩(1년)·말레이시아(2년)',
       '글로벌 바이어/셀러 컨벤션 통역',
     ],
   },
   {
     id: 'operations',
     title: 'EPC · Trade · ERP',
-    subtitle: '매출 · 인력 · 수출입 총괄',
+    subtitle: '현장 PM · 매출 · 수출입',
     accent: 'amber',
     items: [
-      '하나골프 연 80억 매출 핸들링',
-      'KITCO EPC 페이롤 60→180명 확장',
-      '하나허브 ERP · GDS(TOPAS / Sabre)',
+      'KITCO EPC 페이롤 60→180명 확장 (거제지사 팀장)',
+      '하나골프 연 80억 매출 핸들링 · 하나허브 ERP',
+      'GDS (TOPAS / Sabre) 항공 하드블럭 정산',
       '수출입 L/C · 포워딩 · 통관 · OEM',
       '이마트·GS·쿠팡 온/오프라인 입점',
       '중공업 인력 1,500명 영문 DB 구축',
@@ -650,16 +747,16 @@ export const SKILL_PROOF_MATRIX: SkillProofCategory[] = [
   },
   {
     id: 'ai-it',
-    title: 'AI · Cloud · Web Build',
-    subtitle: '풀스택 MVP · AI 자동화',
+    title: 'AI · Cloud · Web Tools',
+    subtitle: '자체 웹 툴 3종 · 클라우드',
     accent: 'purple',
     items: [
-      'AIN GOLF MVP 독학 배포 (Next.js/Vercel)',
+      'BRILS 3D 6축/AMR Lua 랩 (16종 레시피·8워크셀)',
+      'BRILS 실전 워크벤치 (.jspf 린터 · 204 API)',
+      'MELSEC 18종 래더 시뮬레이터 · 트러블슈팅 DB',
       'Google Cloud 심화 36h (BigQuery/Vertex AI)',
-      'Google Skills AI Leader 수료',
-      'AI 프롬프트 기반 현장 CS 진단',
+      'Google Skills AI Leader · AIN GOLF MVP 배포',
       'AI OSMU 쇼츠 4개월 매일 1건 실행',
-      'MS Office(엑셀·PPT) · 미리캔버스 IR 피칭',
     ],
   },
   {

@@ -21,20 +21,20 @@ export const BRILS_3D_LAB: PortableLabConfig = {
   id: 'robotics-3d',
   shortLabel: '3D 시뮬레이터',
   badge: '3D WEBGL SANDBOX',
-  status: '60fps · Z-Up 기구학',
+  status: '16종 레시피 · 8종 3D 워크셀',
   title: 'BRILS 3D 6축 협동로봇 · AMR 자유 실습 Lua 랩',
-  subtitle: '6-DOF IK · 양방향 Lua IDE · 3D 컨베이어·PLC I/O · A* Nav2 LiDAR',
+  subtitle: '6-DOF IK(≤0.5mm) · BRILS 공식 16종 레시피 · 8종 모듈형 워크셀 · A* Nav2 LiDAR',
   description:
-    '3-Pane 산업용 HMI 전체화면 워크벤치입니다. 6축 관절/직교(XYZ·RPY) 조그, 포즈 변수 저장, 비동기 Lua 한 줄 디버깅, 3D 컨베이어·포토센서 PLC 연동, 3D AMR 360° LiDAR 자율주행과 실무 7대 공정 허브를 팝업 전체화면으로 체험하세요.',
+    '3-Pane 산업용 HMI 전체화면 시뮬레이터입니다. BRILS 공식 16개 메이저 레시피(#01~#16) 선택 시 8종 모듈형 3D 워크셀(팔레타이징·컨베이어·PROFINET 3-Bin·장애물·비전 카메라·원호/나선 실링·CNC OP10/OP20 머신텐딩)로 자동 변환되어 실시간 3D 구동됩니다.',
   url: '/labs/robotics-3d/index.html',
   highlights: [
-    '6축 관절·직교 조그(FK/IK)',
-    '양방향 Lua IDE (한 줄 디버깅)',
-    '3D 컨베이어·포토센서 PLC 연동',
+    'BRILS 공식 16종 레시피 전수 3D 구동',
+    '8종 모듈형 공장 워크셀 자동 변환',
+    '6축 FK/IK 조그 & 양방향 Lua 디버깅',
     '3D AMR 360° LiDAR · A* 자율주행',
-    '워크벤치 1클릭 자동 변환 수신',
+    '워크벤치 1클릭 자동 변환 연동',
   ],
-  techTags: ['Three.js WebGL', '6-DOF DLS IK', 'Async Lua Engine', '3D Nav2 A* · LiDAR'],
+  techTags: ['Three.js WebGL', '16 BRILS Recipes', '8 Modular Workcells', '3D Nav2 A* · LiDAR'],
 };
 
 export const BRILS_WORKBENCH_LAB: PortableLabConfig = {

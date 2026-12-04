@@ -70,31 +70,60 @@
   animation: slowOrbit 24s linear infinite;
 }
 
-/* Print Styles for Resume & Technical Report PDF Export */
+/* Print Styles for Resume & Technical Report PDF Export (Single A4 Sheet Isolation) */
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 10mm 12mm;
   }
 
+  html,
   body {
     background: #ffffff !important;
     color: #0b1c30 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .no-print {
     display: none !important;
   }
 
+  .print-modal-root {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
   .print-only-sheet {
     position: static !important;
     inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
     max-height: none !important;
     overflow: visible !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     background: #ffffff !important;
+    backdrop-filter: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }

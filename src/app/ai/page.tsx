@@ -134,9 +134,9 @@ export default function AiWorkspacePage() {
 
       <div className="relative z-10 max-w-[1340px] mx-auto px-5 sm:px-6 lg:px-8 py-5 lg:py-6">
         <SubpageBreadcrumb
-          sectionCode="04. AI & WEB BUILD · 3-PILLAR WORKSPACE"
-          sectionTitle="AI 워크플로우 · 풀스택 웹 빌드 · 실행 아카이브"
-          subtitle="AIN GOLF MVP 독학 배포와 자체 제작 엔지니어링 툴(Lab), GCP·OSMU 파이프라인 정리(Reference), 4개월 매일 1건 쇼츠·유튜브·IR 피칭 실행 기록(Field Log)을 통합했습니다."
+          sectionCode="03. AI & FIELD TOOLS · 3-PILLAR WORKSPACE"
+          sectionTitle="현장 AI 도구 제작 · 풀스택 웹 빌드 · 실행 아카이브"
+          subtitle="현장 실수를 줄이는 로보틱스·PLC 자체 웹 도구 3종과 AIN GOLF 풀스택 배포(Lab), GCP·OSMU 파이프라인(Reference), 실행 로그(Field Log)를 통합했습니다."
           rightBadge="Next.js · Supabase · GCP · Vertex AI"
         />
 
