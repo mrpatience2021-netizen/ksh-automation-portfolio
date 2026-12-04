@@ -95,14 +95,14 @@ export const CORE_CAPABILITIES: CapabilityCard[] = [
     id: 'robotics',
     indexLabel: '02. 로보틱스 & ROS 2',
     title: 'ROBOTICS & ROS 2',
-    description: '3D 6축·AMR 자유 Lua 랩 · 2D 미션 시뮬레이터 · ROS 2 아키텍처',
-    techSpec: '3D 6-DOF IK · LUA IDE · 2D MISSION · NAV2',
+    description: '3D 6축·AMR 랩 · BRILS 실전 워크벤치(.jspf · 204 API) · 2D 미션 랩',
+    techSpec: '3D 6-DOF IK · BRILS .JSPF IDE · 2D MISSION · NAV2',
     href: '/robotics',
     theme: 'blue',
     pills: [
       { label: '3D 자유 랩', href: '/robotics#lab-3d', highlight: true },
+      { label: 'BRILS 워크벤치', href: '/robotics#workbench' },
       { label: '2D 미션 랩', href: '/robotics#mission-lab' },
-      { label: 'ROS 2 랩', href: '/robotics#ros2-cli' },
     ],
   },
   {

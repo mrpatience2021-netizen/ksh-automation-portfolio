@@ -8,16 +8,30 @@ interface FullscreenLabModalProps {
   open: boolean;
   onClose: () => void;
   lab: PortableLabConfig | null;
+  /** 상단 바에서 형제 랩(예: 3D 시뮬레이터 ↔ BRILS 워크벤치) 간 즉시 전환 지원 */
+  labs?: PortableLabConfig[];
+  iframeHash?: string;
+  onSwitchLab?: (lab: PortableLabConfig, hashOverride?: string) => void;
 }
 
 /**
  * 공용 전체화면 실습 랩 모달 (Fullscreen Sandbox Launcher)
  * - 독립형 3D/HMI 웹앱을 포트폴리오 CSS/Tailwind와 충돌 0%로 전체화면 팝업 실행합니다.
+ * - 형제 랩 간 2-Way 스위처 및 BRILS Workbench -> 3D Lab 1클릭 자동 변환 브리지(postMessage)를 지원합니다.
  * - 모달을 닫으면 iframe이 즉시 언마운트되어 WebGL/GPU 메모리가 깔끔하게 해제됩니다.
  */
-export default function FullscreenLabModal({ open, onClose, lab }: FullscreenLabModalProps) {
+export default function FullscreenLabModal({
+  open,
+  onClose,
+  lab,
+  labs,
+  iframeHash = '',
+  onSwitchLab,
+}: FullscreenLabModalProps) {
   const [iframeKey, setIframeKey] = useState(0);
   const [loaded, setLoaded] = useState(false);
+
+  const resolvedSrc = lab ? `${lab.url}${iframeHash}` : '';
 
   useEffect(() => {
     if (!open) return;
@@ -35,7 +49,37 @@ export default function FullscreenLabModal({ open, onClose, lab }: FullscreenLab
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, lab?.url, onClose]);
+  }, [open, resolvedSrc, onClose]);
+
+  // Same-origin postMessage bridge between sibling labs inside modal
+  useEffect(() => {
+    if (!open || !labs || !onSwitchLab) return;
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { type?: string; hashPayload?: string; labId?: string } | null;
+      if (!data || typeof data !== 'object') return;
+
+      if (data.type === 'BRILS_LAUNCH_3D') {
+        const target3D = labs.find((l) => l.id === 'robotics-3d');
+        if (target3D) {
+          setLoaded(false);
+          setIframeKey((k) => k + 1);
+          onSwitchLab(target3D, data.hashPayload || '');
+        }
+      } else if (data.type === 'BRILS_SWITCH_LAB' && data.labId) {
+        const target = labs.find((l) => l.id === data.labId);
+        if (target) {
+          setLoaded(false);
+          setIframeKey((k) => k + 1);
+          onSwitchLab(target, '');
+        }
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [open, labs, onSwitchLab]);
 
   if (!open || !lab) return null;
 
@@ -52,10 +96,10 @@ export default function FullscreenLabModal({ open, onClose, lab }: FullscreenLab
         onClick={(e) => e.stopPropagation()}
       >
         {/* Slim Top Control Bar */}
-        <header className="h-12 px-3.5 sm:px-5 bg-gradient-to-r from-[#141923] via-[#1c2638] to-[#213145] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <header className="min-h-12 px-3.5 sm:px-5 py-1.5 bg-gradient-to-r from-[#141923] via-[#1c2638] to-[#213145] border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2563EB]/25 border border-sky-400/35 font-mono text-[10px] font-bold text-sky-300 shrink-0">
+            <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2563EB]/25 border border-sky-400/35 font-mono text-[10px] font-bold text-sky-300 shrink-0">
               <Maximize2 className="w-3 h-3" />
               {lab.badge}
             </span>
@@ -65,10 +109,40 @@ export default function FullscreenLabModal({ open, onClose, lab }: FullscreenLab
             >
               {lab.title}
             </h2>
-            <span className="hidden xl:inline font-mono text-[11px] text-slate-400 truncate">
-              — {lab.subtitle}
-            </span>
           </div>
+
+          {/* Sibling Lab Switcher (e.g. 3D Simulator <-> BRILS Workbench) */}
+          {labs && labs.length > 1 && onSwitchLab && (
+            <div
+              role="tablist"
+              aria-label="실습 랩 전환"
+              className="flex items-center gap-1 p-1 rounded-full bg-black/35 border border-white/15"
+            >
+              {labs.map((item) => {
+                const isActive = item.id === lab.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      if (item.id === lab.id) return;
+                      setLoaded(false);
+                      onSwitchLab(item, '');
+                    }}
+                    className={`px-3 py-1 rounded-full text-[11px] font-display font-bold transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#2563EB] text-white shadow-sm'
+                        : 'text-slate-300 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    {item.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
@@ -77,15 +151,15 @@ export default function FullscreenLabModal({ open, onClose, lab }: FullscreenLab
                 setLoaded(false);
                 setIframeKey((k) => k + 1);
               }}
-              title="시뮬레이터 새로고침"
+              title="워크벤치 새로고침"
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 text-[11px] font-semibold transition cursor-pointer"
             >
               <RotateCw className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">초기화</span>
+              <span className="hidden lg:inline">초기화</span>
             </button>
 
             <a
-              href={lab.url}
+              href={resolvedSrc}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-blue-600 text-white text-[11px] font-semibold shadow-sm transition"
@@ -112,13 +186,13 @@ export default function FullscreenLabModal({ open, onClose, lab }: FullscreenLab
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#080b12] text-slate-300">
               <div className="w-9 h-9 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin" />
               <div className="font-mono text-xs text-sky-300 font-semibold">
-                3D WebGL 워크벤치를 불러오는 중입니다...
+                {lab.shortLabel} 워크벤치를 불러오는 중입니다...
               </div>
             </div>
           )}
           <iframe
             key={`${lab.id}-${iframeKey}`}
-            src={lab.url}
+            src={resolvedSrc}
             title={lab.title}
             onLoad={() => setLoaded(true)}
             allow="clipboard-read; clipboard-write; fullscreen"

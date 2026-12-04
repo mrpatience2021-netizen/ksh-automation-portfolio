@@ -43,7 +43,12 @@ import {
   RoboticsTeachingTab,
 } from '@/components/robotics/RoboticsFieldLogTabs';
 import { ROBOTICS_VISUAL_GUIDE_PDF } from '@/data/roboticsData';
-import { BRILS_3D_LAB, type PortableLabConfig } from '@/data/portableLabs';
+import {
+  BRILS_3D_LAB,
+  BRILS_WORKBENCH_LAB,
+  PORTABLE_LABS,
+  type PortableLabConfig,
+} from '@/data/portableLabs';
 
 type LabSubTab = 'mission-lab' | 'handshake' | 'lua';
 type RefSubTab = 'concepts' | 'cli';
@@ -53,11 +58,11 @@ const ROBOTICS_PILLARS: [PillarCardMeta, PillarCardMeta, PillarCardMeta] = [
   {
     id: 'lab',
     badge: 'PILLAR 01 · LAB',
-    countLabel: '3D Modal + 3 Labs',
-    title: 'Lab · 3D 자유 랩 · 2D 미션 · 핸드셰이크',
+    countLabel: '2 Fullscreen + 3 Labs',
+    title: 'Lab · 3D 랩 · 워크벤치 · 2D 미션',
     description:
-      '전체화면 3D 6축·AMR 자유 Lua 랩(팝업) + 2D 미션 시뮬레이터, 7신호 I/O 핸드셰이크 & Lua 아카이브',
-    tags: ['3D 자유 랩 (NEW)', '2D 미션 랩', 'I/O · Lua'],
+      '전체화면 3D 시뮬레이터 & BRILS 실전 워크벤치(1클릭 연동) + 2D 미션 랩, 7신호 핸드셰이크 & Lua',
+    tags: ['3D 랩 ↔ 워크벤치', '2D 미션 랩', 'I/O · Lua'],
     icon: Bot,
   },
   {
@@ -91,12 +96,19 @@ export default function RoboticsWorkspacePage() {
   const [lightboxItem, setLightboxItem] = useState<LightboxPayload | null>(null);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [activePortableLab, setActivePortableLab] = useState<PortableLabConfig | null>(null);
+  const [iframeHash, setIframeHash] = useState('');
+
+  const handleOpenPortableLab = useCallback((lab: PortableLabConfig, hash = '') => {
+    setActivePortableLab(lab);
+    setIframeHash(hash);
+  }, []);
 
   const handleCloseLabModal = useCallback(() => {
     setActivePortableLab(null);
+    setIframeHash('');
     if (typeof window !== 'undefined') {
       const h = window.location.hash.replace(/^#/, '').toLowerCase();
-      if (h === 'lab-3d' || h === '3d-lab') {
+      if (h === 'lab-3d' || h === '3d-lab' || h === 'workbench' || h === 'brils-workbench') {
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
@@ -111,7 +123,14 @@ export default function RoboticsWorkspacePage() {
       setActivePillar('lab');
       setLabTab('mission-lab');
       setActivePortableLab(BRILS_3D_LAB);
+      setIframeHash('');
       targetId = 'lab-3d';
+    } else if (hash === 'workbench' || hash === 'brils-workbench') {
+      setActivePillar('lab');
+      setLabTab('mission-lab');
+      setActivePortableLab(BRILS_WORKBENCH_LAB);
+      setIframeHash('');
+      targetId = 'workbench';
     } else if (hash === 'mission-lab' || hash === 'mission') {
       setActivePillar('lab');
       setLabTab('mission-lab');
@@ -178,41 +197,41 @@ export default function RoboticsWorkspacePage() {
           onSelect={setActivePillar}
         />
 
-        {/* Flagship 3D Standalone Sandbox Launcher Banner (Visible inside Pillar 1: Lab) */}
+        {/* Twin Fullscreen Sandbox Launchers (3D Simulator <-> BRILS Workbench 1-Click Bridge) */}
         {activePillar === 'lab' && (
           <section
-            id="lab-3d"
-            aria-label="BRILS 3D 자유 실습 Lua 랩 전체화면 실행"
-            className="scroll-mt-24 mb-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141923] via-[#1c2638] to-[#213145] text-white border border-[#2563EB]/45 p-5 sm:p-6 shadow-glass-dark"
+            aria-label="전체화면 로보틱스 워크벤치 런처"
+            className="mb-5 grid grid-cols-1 xl:grid-cols-2 gap-4"
           >
-            <div className="pointer-events-none absolute -right-20 -top-20 w-64 h-64 rounded-full bg-[#2563EB]/25 blur-3xl" />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-              <div className="space-y-2.5 min-w-0">
+            {/* Card 1: BRILS 3D Robotics & AMR Lua Lab (Deep Charcoal) */}
+            <article
+              id="lab-3d"
+              className="scroll-mt-24 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141923] via-[#1c2638] to-[#213145] text-white border border-[#2563EB]/45 p-5 shadow-glass-dark flex flex-col justify-between gap-4"
+            >
+              <div className="pointer-events-none absolute -right-16 -top-16 w-48 h-48 rounded-full bg-[#2563EB]/25 blur-3xl" />
+              <div className="relative z-10 space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2563EB] text-white font-mono text-[10.5px] font-bold shadow-sm">
-                    <Box className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2563EB] text-white font-mono text-[10px] font-bold">
+                    <Box className="w-3 h-3" />
                     {BRILS_3D_LAB.badge}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10.5px] font-semibold text-sky-200">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10px] font-semibold text-sky-200">
                     {BRILS_3D_LAB.status}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 font-mono text-[10.5px] font-bold text-emerald-300">
-                    3-Pane 전체화면 팝업 실행
                   </span>
                 </div>
 
-                <h3 className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
+                <h3 className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
                   {BRILS_3D_LAB.title}
                 </h3>
-                <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed max-w-3xl">
+                <p className="text-xs text-slate-300 leading-relaxed">
                   {BRILS_3D_LAB.description}
                 </p>
 
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {BRILS_3D_LAB.highlights.map((item) => (
                     <span
                       key={item}
-                      className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-medium text-sky-100"
+                      className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-[10.5px] font-medium text-sky-100"
                     >
                       ✓ {item}
                     </span>
@@ -220,13 +239,13 @@ export default function RoboticsWorkspacePage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap lg:flex-col items-stretch gap-2.5 shrink-0 lg:w-56">
+              <div className="relative z-10 flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
                 <button
                   type="button"
-                  onClick={() => setActivePortableLab(BRILS_3D_LAB)}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2563EB] hover:bg-blue-600 text-white text-xs sm:text-sm font-display font-bold shadow-[0_10px_28px_-6px_rgba(37,99,235,0.65)] transition hover:scale-[1.02] cursor-pointer"
+                  onClick={() => handleOpenPortableLab(BRILS_3D_LAB)}
+                  className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-display font-bold shadow-sm transition cursor-pointer"
                 >
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-3.5 h-3.5 fill-current" />
                   <span>전체화면 3D 랩 실행</span>
                   <Maximize2 className="w-3.5 h-3.5 opacity-85" />
                 </button>
@@ -234,13 +253,71 @@ export default function RoboticsWorkspacePage() {
                   href={BRILS_3D_LAB.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-semibold transition"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-semibold transition"
                 >
-                  <span>새 탭에서 단독 열기</span>
+                  <span>새 탭</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
-            </div>
+            </article>
+
+            {/* Card 2: BRILS 실전 워크벤치 (Cool Blue Signature Surface) */}
+            <article
+              id="workbench"
+              className="scroll-mt-24 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#dce9ff] via-[#e9f1ff] to-[#f8fbff] text-on-surface border border-[#2563EB]/35 p-5 shadow-glass flex flex-col justify-between gap-4"
+            >
+              <div className="pointer-events-none absolute -right-16 -top-16 w-48 h-48 rounded-full bg-[#2563EB]/15 blur-3xl" />
+              <div className="relative z-10 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#141923] text-sky-300 font-mono text-[10px] font-bold">
+                    <FileCode2 className="w-3 h-3" />
+                    {BRILS_WORKBENCH_LAB.badge}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white border border-outline-variant/40 font-mono text-[10px] font-bold text-primary">
+                    {BRILS_WORKBENCH_LAB.status}
+                  </span>
+                </div>
+
+                <h3 className="font-display text-base sm:text-lg font-bold text-on-surface tracking-tight">
+                  {BRILS_WORKBENCH_LAB.title}
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  {BRILS_WORKBENCH_LAB.description}
+                </p>
+
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {BRILS_WORKBENCH_LAB.highlights.map((item) => (
+                    <span
+                      key={item}
+                      className="px-2.5 py-0.5 rounded-full bg-white/90 border border-outline-variant/35 text-[10.5px] font-semibold text-on-surface"
+                    >
+                      ✓ {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative z-10 flex flex-wrap items-center gap-2 pt-3 border-t border-outline-variant/40">
+                <button
+                  type="button"
+                  onClick={() => handleOpenPortableLab(BRILS_WORKBENCH_LAB)}
+                  className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#141923] hover:bg-[#2563EB] text-white text-xs font-display font-bold shadow-sm transition cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>전체화면 워크벤치 실행</span>
+                  <Maximize2 className="w-3.5 h-3.5 opacity-85" />
+                </button>
+                <a
+                  href={BRILS_WORKBENCH_LAB.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#dce9ff] border border-outline-variant/45 text-on-surface text-xs font-semibold transition"
+                >
+                  <span>새 탭</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-primary" />
+                </a>
+              </div>
+            </article>
           </section>
         )}
 
@@ -322,6 +399,9 @@ export default function RoboticsWorkspacePage() {
         open={Boolean(activePortableLab)}
         onClose={handleCloseLabModal}
         lab={activePortableLab}
+        labs={PORTABLE_LABS}
+        iframeHash={iframeHash}
+        onSwitchLab={handleOpenPortableLab}
       />
     </div>
   );

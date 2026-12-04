@@ -142,6 +142,24 @@ export const CUSTOM_TOOLS_ARCHIVE: CustomToolProject[] = [
     directUrlLabel: '새 탭',
   },
   {
+    id: 'brils-studio-workbench',
+    badge: 'BR_STUDIO IDE',
+    status: '운영 중 · 3D 1클릭 연동',
+    title: 'BRILS 실전 워크벤치 (기초 2D 랩 · 5단계 빌더 · .jspf · 204 API)',
+    summary:
+      '실제 브릴스/DUCO(br-studio.pages.dev) 공식 Lua 문법(m · rad · 1-based I/O · .jspf)을 복습·설계하는 실전 IDE. 기초 2D 원리 5종, 5단계 빈칸 채우기 Lua 빌더, 16종 공정 레시피, 204 공식 API 역검색, 하드웨어 린터 및 3D 시뮬레이터 자동 변환 전송을 지원합니다.',
+    stack: ['BR_Studio .jspf', '204 Official APIs', '5-Step Lua Builder', '3D Bridge Transpiler'],
+    features: [
+      '기초 2D 원리 5종(pose_trans 전곱/후곱 · wk_cnt 계란판 · safe_up · DI 인터락 · TCP) + 5단계 빌더',
+      '16종 실전 레시피(.jspf + values.json 다운로드) & 실시간 하드웨어 오류 린터',
+      '▶ 3D 랩 연동 클릭 시 단위(m→mm)·Z축·I/O를 자동 변환해 3D 시뮬레이터에서 즉시 검증',
+    ],
+    href: '/robotics#workbench',
+    hrefLabel: 'BRILS 워크벤치 실행',
+    directUrl: '/labs/brils-workbench/index.html',
+    directUrlLabel: '새 탭',
+  },
+  {
     id: 'melsec-plc-hub',
     badge: 'LIVE ENGINEERING TOOL',
     status: '운영 중 · v1.5',

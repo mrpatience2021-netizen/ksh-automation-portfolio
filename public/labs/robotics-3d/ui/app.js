@@ -2,15 +2,18 @@ import {
   JOINT_LIMITS,
   forwardKinematics,
   inverseKinematics,
+  normalizeBrilsPose,
   poseTrans,
   lerpPose,
+  sampleArc3D,
+  sampleSpiral3D,
   clampJoints
 } from '../engine/kinematics.js';
 import { DI_DEFS, DO_DEFS, VirtualPlcIO } from '../engine/plc-io.js';
 import { LuaRunner, LuaAbortError } from '../engine/lua-runtime.js';
 import { AmrSimulator, AMR_WAYPOINTS } from '../engine/amr-sim.js';
 import { DEFAULT_HOME_JOINTS, DEFAULT_POSES, ARM_PRESETS, AMR_PRESETS } from '../presets/scripts.js';
-import { ArmScene3D } from '../scene/arm-scene.js';
+import { ArmScene3D, WORKCELL_META } from '../scene/arm-scene.js';
 import { AmrScene3D } from '../scene/amr-scene.js';
 
 // ---------- App State ----------
@@ -27,7 +30,13 @@ const state = {
   activeArmPresetId: ARM_PRESETS[0].id,
   activeAmrPresetId: AMR_PRESETS[0].id,
   obstacleVisible: false,
-  manualDrive: { v: 0, w: 0 }
+  manualDrive: { v: 0, w: 0 },
+  globalVars: { wk_cnt: 0, home_s: false, step_next: false, part_type: 1 },
+  extDI: {},
+  extDO: {},
+  registers: { 100: 1, 101: 0, 200: 0 },
+  globalSpeedPct: 100,
+  blendRad: 0
 };
 
 const plc = new VirtualPlcIO();
@@ -285,6 +294,40 @@ async function executeMoveL(targetPose, speedPct = 45) {
   }
 }
 
+async function executeMoveC(viaPose, endPose, speedPct = 40) {
+  if (!viaPose || !endPose) throw new Error('movec에는 경유점(via)과 목표점(end) 2개 포즈가 필요합니다.');
+  const startPose = forwardKinematics(state.joints).tcp;
+  const fullVia = { ...startPose, ...viaPose };
+  const fullEnd = { ...startPose, ...endPose };
+  const pts = sampleArc3D(startPose, fullVia, fullEnd, 34);
+  const spd = Math.max(10, Math.min(100, (Number(speedPct) || 40) * (state.globalSpeedPct / 100)));
+  const stepMs = Math.max(14, Math.round(900 / spd));
+
+  armScene.beginTrail('MoveC');
+  for (const p of pts) {
+    if (luaRunner._aborted || !plc.getDI(1)) throw new LuaAbortError();
+    const ik = inverseKinematics(p, state.joints, { maxIter: 35 });
+    applyRobotJoints(ik.joints, true);
+    await sleepAbortable(stepMs);
+  }
+}
+
+async function executeMoveSpiral(centerPose, maxRadiusMm = 48, turns = 2.5, speedPct = 42) {
+  const startPose = forwardKinematics(state.joints).tcp;
+  const fullCenter = centerPose && typeof centerPose === 'object' ? { ...startPose, ...centerPose } : startPose;
+  const pts = sampleSpiral3D(fullCenter, Number(maxRadiusMm) || 48, Number(turns) || 2.5, 64);
+  const spd = Math.max(10, Math.min(100, (Number(speedPct) || 42) * (state.globalSpeedPct / 100)));
+  const stepMs = Math.max(12, Math.round(680 / spd));
+
+  armScene.beginTrail('MoveSpiral');
+  for (const p of pts) {
+    if (luaRunner._aborted || !plc.getDI(1)) throw new LuaAbortError();
+    const ik = inverseKinematics(p, state.joints, { maxIter: 32 });
+    applyRobotJoints(ik.joints, true);
+    await sleepAbortable(stepMs);
+  }
+}
+
 // ---------- Build Controls UI ----------
 function buildJogUI() {
   $('jointSliders').innerHTML = JOINT_LIMITS.map((j, idx) => `
@@ -393,12 +436,12 @@ function renderPresetSelect() {
   const strip = $('apiQuickStrip');
   if (state.mode === 'arm') {
     strip.innerHTML = [
-      'MoveJ(P_HOME, 70)',
-      'MoveL(P_PICK, 45)',
-      'pose_trans(P_PICK, {z=80})',
-      'set_gripper(true)',
-      'wait_di(0, true, 5)',
-      'set_do(3, true)'
+      'movel(P_PICK, 0.3, 0.3)',
+      'movej_pose2(P_HOME, 0.5, 0.5)',
+      'get_tcp_pose()',
+      'pose_trans(P_PICK, {0,0,-0.08,0,0,0})',
+      'set_standard_digital_out(1, true)',
+      'get_value("wk_cnt")'
     ].map((c) => `<code data-api-ins="${escapeHtml(c)}">${escapeHtml(c)}</code>`).join('');
   } else {
     strip.innerHTML = [
@@ -444,6 +487,21 @@ function renderGuidesModal(focusPresetId = null) {
   $('guideModal').classList.remove('is-hidden');
 }
 
+function applyWorkcellMode(mode, notify = false) {
+  if (!armScene) return;
+  const validMode = mode in WORKCELL_META ? mode : 'standard';
+  armScene.setWorkcellMode(validMode);
+  state.obstacleVisible = validMode === 'obstacle';
+  $('btnToggleObstacle').classList.toggle('is-active', state.obstacleVisible);
+  const sel = $('workcellSelect');
+  if (sel) sel.value = validMode;
+  if (notify) {
+    const meta = WORKCELL_META[validMode];
+    logConsole(`[WORKCELL] ${meta.badge} — ${meta.label} 레이아웃으로 자동 전환`, 'ok');
+    showToast(`워크셀 전환: ${meta.label}`);
+  }
+}
+
 function loadPreset(presetId, targetMode) {
   if (targetMode && targetMode !== state.mode) switchMode(targetMode);
   const list = state.mode === 'arm' ? ARM_PRESETS : AMR_PRESETS;
@@ -455,11 +513,13 @@ function loadPreset(presetId, targetMode) {
     state.armCode = preset.code;
     $('luaEditor').value = preset.code;
     if (armScene && preset.workcellMode) {
-      armScene.setWorkcellMode(preset.workcellMode);
-      state.obstacleVisible = preset.workcellMode === 'obstacle';
-      $('btnToggleObstacle').classList.toggle('is-active', state.obstacleVisible);
+      applyWorkcellMode(preset.workcellMode, false);
     }
     plc.reset();
+    state.extDI = {};
+    state.extDO = {};
+    state.globalVars = { wk_cnt: 0, home_s: false, step_next: false, part_type: 1 };
+    state.registers = { 100: 1, 101: 0, 200: 0 };
     applyRobotJoints(DEFAULT_HOME_JOINTS);
   } else {
     state.activeAmrPresetId = preset.id;
@@ -472,7 +532,11 @@ function loadPreset(presetId, targetMode) {
 
   renderPresetSelect();
   updateEditorGutter();
-  logConsole(`공정 프리셋 로드: ${preset.title}`, 'ok');
+  const wcMeta = preset.workcellMode && WORKCELL_META[preset.workcellMode];
+  logConsole(
+    `공정 프리셋 로드: ${preset.title}${wcMeta ? ` [${wcMeta.badge}: ${wcMeta.label}]` : ''}`,
+    'ok'
+  );
   showToast(`불러옴: ${preset.title}`);
 }
 
@@ -546,11 +610,74 @@ function buildLuaGlobals() {
     for (const [k, v] of Object.entries(state.poses)) {
       globals[k] = { x: v.x, y: v.y, z: v.z, rx: v.rx, ry: v.ry, rz: v.rz };
     }
-    globals.MoveJ = (pose, spd) => executeMoveJ(pose, spd);
+    // Helper: BRILS official speed (m/s or rad/s <= 2.5) OR legacy 3D percentage (> 2.5)
+    const toSimSpeed = (v, fallback) => {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return fallback;
+      if (n <= 2.5) return Math.min(100, Math.max(18, Math.round(n * 115)));
+      return Math.min(100, Math.max(10, n));
+    };
+
+    // Legacy + Official BRILS Motion APIs
+    globals.MoveJ = (pose, spd) => executeMoveJ(normalizeBrilsPose(pose), toSimSpeed(spd, 65));
     globals.moveJ = globals.MoveJ;
-    globals.MoveL = (pose, spd) => executeMoveL(pose, spd);
+    globals.movej_pose2 = (pose, v) => executeMoveJ(normalizeBrilsPose(pose), toSimSpeed(v, 65));
+    globals.movej2 = (joints, v) => {
+      if (!joints || typeof joints !== 'object') throw new Error('movej2에는 6축 관절 배열({j1..j6})이 필요합니다.');
+      const arr = Array.isArray(joints)
+        ? joints
+        : [joints[1] || 0, joints[2] || 0, joints[3] || 0, joints[4] || 0, joints[5] || 0, joints[6] || 0];
+      const maxAbs = Math.max(...arr.map((x) => Math.abs(Number(x) || 0)));
+      const degArr = maxAbs <= 6.5 ? arr.map((r) => (Number(r) * 180) / Math.PI) : arr.map(Number);
+      return executeMoveJ(degArr, toSimSpeed(v, 65));
+    };
+
+    globals.MoveL = (pose, spd) => executeMoveL(normalizeBrilsPose(pose), toSimSpeed(spd, 45));
     globals.moveL = globals.MoveL;
-    globals.pose_trans = (pose, offset, frame) => poseTrans(pose, offset, frame);
+    globals.movel = (pose, v) => executeMoveL(normalizeBrilsPose(pose), toSimSpeed(v, 45));
+    globals.movec = (viaPose, endPose, v) =>
+      executeMoveC(normalizeBrilsPose(viaPose), normalizeBrilsPose(endPose), toSimSpeed(v, 40));
+    globals.move_spiral = (centerPose, radiusMm = 48, turns = 2.5, v = 0.25) => {
+      const normalized = centerPose && typeof centerPose === 'object' ? normalizeBrilsPose(centerPose) : null;
+      const rMm = Number(radiusMm) <= 1 ? Number(radiusMm) * 1000 : Number(radiusMm);
+      return executeMoveSpiral(normalized, rMm || 48, Number(turns) || 2.5, toSimSpeed(v, 42));
+    };
+    globals.tcp_move = (offsetArr, v = 0.15) => {
+      const cur = forwardKinematics(state.joints).tcp;
+      const target = poseTrans(cur, offsetArr);
+      return executeMoveL(target, toSimSpeed(v, 30));
+    };
+
+    // Motion & Safety Wrappers (BRILS Official)
+    globals.enable_singularity_control = (on) => {
+      logConsole(`[SAFETY] 특이점 보호 제어(Singularity Control): ${on ? 'ON' : 'OFF'}`, 'ok');
+    };
+    globals.set_blend_ahead = (rad) => {
+      state.blendRad = Number(rad) || 0;
+      logConsole(`[MOTION] 연속 궤적 블렌드 반경(blend) = ${(state.blendRad * 1000).toFixed(1)}mm`, 'info');
+    };
+    globals.set_global_speed = (pct) => {
+      state.globalSpeedPct = Math.max(10, Math.min(100, Number(pct) || 100));
+      logConsole(`[MOTION] 글로벌 속도 배율 = ${state.globalSpeedPct}%`, 'info');
+    };
+    globals.collision_detect = (on, level = 3) => {
+      logConsole(`[SAFETY] 충돌 감지(Collision Detect): ${on ? 'ON' : 'OFF'} (감도 Lv.${level})`, 'ok');
+    };
+    globals.get_collision_state = () => false;
+    globals.set_load_data = (massKg, cog) => {
+      logConsole(`[PAYLOAD] 툴 페이로드 설정: ${Number(massKg || 0).toFixed(2)}kg (CoG=${JSON.stringify(cog || [0, 0, 0])})`, 'info');
+    };
+
+    // Official BRILS Pose & Kinematics Queries
+    globals.get_tcp_pose = () => ({ ...forwardKinematics(state.joints).tcp });
+    globals.get_actual_joints_position = () => {
+      const out = {};
+      state.joints.forEach((deg, idx) => { out[idx + 1] = (deg * Math.PI) / 180; });
+      return out;
+    };
+    globals.pose_trans = (a, b, frame) => poseTrans(a, b, frame);
+
+    // Gripper & Legacy 0-based PLC I/O
     globals.set_gripper = (closed) => {
       if (armScene) armScene.setGripper(Boolean(closed));
       syncArmTelemetryUI(forwardKinematics(state.joints));
@@ -569,6 +696,227 @@ function buildLuaGlobals() {
       }
       return false;
     };
+
+    // Official BRILS 1-based Standard Digital I/O (1..16) + CNC Machine Tending Sequencer
+    const isTendingCell = () =>
+      armScene && ['tending_single', 'tending_dual', 'tending_double'].includes(armScene.workcellMode);
+
+    // Pre-initialize CNC ready DIs when entering tending mode
+    if (isTendingCell()) {
+      state.extDI[6] = true;  // OP10 Door Open
+      state.extDI[7] = true;  // OP10 Machining Done / Ready
+      state.extDI[8] = true;  // OP10 Unclamped
+      state.extDI[9] = true;  // IN Buffer Part Present
+      state.extDI[10] = true; // OP20 Door Open
+      state.extDI[11] = true; // OP20 Ready
+      state.extDI[12] = true; // OP20 Unclamped
+    }
+
+    globals.get_standard_digital_in = (pin) => {
+      const p = Math.round(Number(pin));
+      if (p >= 1 && p <= 5) return plc.getDI(p - 1);
+      return Boolean(state.extDI[p]);
+    };
+
+    globals.set_standard_digital_out = (pin, val) => {
+      const p = Math.round(Number(pin));
+      const b = Boolean(val);
+      state.extDO[p] = b;
+      if (p === 1) {
+        globals.set_gripper(b);
+        logConsole(`[BRILS DO1] 그리퍼 #1 ${b ? '닫기(CLAMP)' : '열기(OPEN)'}`, 'info');
+      } else if (isTendingCell() && p >= 2 && p <= 10) {
+        // CNC Machine Tending Virtual I/O Sequencer (OP10 & OP20)
+        if (p === 2 && b) {
+          armScene.setCncDoor(1, true);
+          state.extDI[6] = true;
+          logConsole('[CNC OP10] DO2 도어 열림(OPEN) 완료 → DI6=ON', 'ok');
+        } else if (p === 3 && b) {
+          armScene.setCncDoor(1, false);
+          state.extDI[6] = false;
+          logConsole('[CNC OP10] DO3 도어 닫힘(CLOSE) 완료 → DI6=OFF', 'info');
+        } else if (p === 4 && b) {
+          armScene.setCncStatus(1, 'machining');
+          state.extDI[7] = false;
+          logConsole('[CNC OP10] DO4 가공 사이클 시작 (Spindle ON)...', 'warn');
+          setTimeout(() => {
+            if (armScene) armScene.setCncStatus(1, 'done');
+            state.extDI[7] = true;
+            logConsole('[CNC OP10] 가공 완료! → DI7(CYCLE_DONE)=ON', 'ok');
+          }, Math.max(350, 900 / state.speedMult));
+        } else if (p === 5) {
+          state.extDI[8] = !b;
+          logConsole(`[CNC OP10] DO5 척(Chuck) ${b ? '클램프(CLAMP)' : '언클램프(UNCLAMP)'}`, 'info');
+        } else if (p === 6 && b) {
+          armScene.setCncDoor(2, true);
+          state.extDI[10] = true;
+          logConsole('[CNC OP20] DO6 도어 열림(OPEN) 완료 → DI10=ON', 'ok');
+        } else if (p === 7 && b) {
+          armScene.setCncDoor(2, false);
+          state.extDI[10] = false;
+          logConsole('[CNC OP20] DO7 도어 닫힘(CLOSE) 완료 → DI10=OFF', 'info');
+        } else if (p === 8 && b) {
+          armScene.setCncStatus(2, 'machining');
+          state.extDI[11] = false;
+          logConsole('[CNC OP20] DO8 2차 정삭 가공 시작 (Spindle ON)...', 'warn');
+          setTimeout(() => {
+            if (armScene) armScene.setCncStatus(2, 'done');
+            state.extDI[11] = true;
+            logConsole('[CNC OP20] 2차 가공 완료! → DI11(OP20_DONE)=ON', 'ok');
+          }, Math.max(350, 900 / state.speedMult));
+        } else if (p === 9) {
+          state.extDI[12] = !b;
+          logConsole(`[CNC OP20] DO9 척(Chuck) ${b ? '클램프(CLAMP)' : '언클램프(UNCLAMP)'}`, 'info');
+        } else if (p === 10) {
+          globals.set_gripper(b);
+          logConsole(`[BRILS DO10] 더블 그리퍼 #2(완제품측) ${b ? '닫기(CLAMP)' : '열기(OPEN)'}`, 'info');
+        }
+      } else if (p >= 2 && p <= 4) {
+        plc.setDO(p - 1, b);
+      } else {
+        logConsole(`[BRILS DO${p}] = ${b}`, 'info');
+      }
+    };
+
+    // PROFINET / EtherNet-IP Virtual Registers
+    globals.read_reg = (addr) => {
+      const k = String(addr);
+      const val = k in state.registers ? state.registers[k] : 0;
+      logConsole(`[PROFINET READ] Reg[${k}] = ${val}`, 'info');
+      return val;
+    };
+    globals.write_reg = (addr, val) => {
+      const k = String(addr);
+      state.registers[k] = Number(val);
+      logConsole(`[PROFINET WRITE] Reg[${k}] <- ${val}`, 'ok');
+      return true;
+    };
+
+    // Vision Camera Virtual TCP Socket & BRILS String/List Helpers
+    const openSockets = new Map();
+    globals.socket_open = (ip, port, name = 'cam') => {
+      openSockets.set(String(name), { ip, port, lastCmd: '' });
+      logConsole(`[VISION TCP] 연결 성공 -> ${ip}:${port} (${name})`, 'ok');
+      return true;
+    };
+    globals.socket_write = (name, payload) => {
+      const s = openSockets.get(String(name));
+      if (s) s.lastCmd = String(payload);
+      if (armScene) armScene.flashVisionScan();
+      logConsole(`[VISION TCP TX] (${name}) "${String(payload).trim()}" -> 카메라 촬영 플래시!`, 'ok');
+      return true;
+    };
+    globals.socket_read_string = async (name) => {
+      await sleepAbortable(220);
+      const resp = 'OK,12.0,14.0,15.0';
+      logConsole(`[VISION TCP RX] (${name}) "${resp}" (dX=+12mm, dY=+14mm, dRz=+15°)`, 'ok');
+      return resp;
+    };
+    globals.socket_close = (name) => {
+      openSockets.delete(String(name));
+      logConsole(`[VISION TCP] 소켓 종료 (${name})`, 'info');
+      return true;
+    };
+    globals.str_split = (str, sep = ',') => {
+      const parts = String(str ?? '').split(String(sep));
+      const tbl = {};
+      parts.forEach((p, i) => { tbl[i + 1] = p.trim(); });
+      return tbl;
+    };
+    globals.str2num = (s) => Number(s);
+    globals.num2str = (n) => String(n);
+    globals.list_len = (tbl) => (tbl && typeof tbl === 'object' ? Object.keys(tbl).length : 0);
+
+    // Force Control (6-Axis F/T Sensor Emulator)
+    let simFt = { 1: 0.1, 2: -0.1, 3: 0.2, 4: 0.0, 5: 0.0, 6: 0.0 };
+    globals.fc_config = (frame, axes, targetF) => {
+      logConsole(`[FORCE] F/T 제어 설정: axes=${JSON.stringify(axes || [0,0,1,0,0,0])}, target=${JSON.stringify(targetF || [0,0,15,0,0,0])}`, 'info');
+      return true;
+    };
+    globals.fc_start = () => {
+      if (armScene) armScene.setForceActive(true);
+      logConsole('[FORCE] 힘 제어(Force Control) 루프 활성화 (F/T 센서 링 점등)', 'ok');
+      return true;
+    };
+    globals.fc_wait_ft = async (axis = 3, targetForce = 15, timeoutSec = 5) => {
+      const targetN = Math.abs(Number(targetForce) || 15);
+      const cur = forwardKinematics(state.joints).tcp;
+      const contactZ = Math.max(82, cur.z - 42);
+      logConsole(`[FORCE] Z축 접촉 탐색 하강 시작 (목표 반력 ${targetN.toFixed(1)}N)...`, 'info');
+      await executeMoveL({ ...cur, z: contactZ }, 22);
+      simFt = { 1: 0.2, 2: -0.1, 3: Number((targetN + 0.3).toFixed(1)), 4: 0.01, 5: -0.02, 6: 0.0 };
+      logConsole(`[FORCE] ★ 접촉 감지! Fz = ${simFt[3]} N (>= ${targetN.toFixed(1)} N) — 정압 누름 유지`, 'ok');
+      return true;
+    };
+    globals.fc_get_ft = () => ({ ...simFt });
+    globals.fc_stop = () => {
+      if (armScene) armScene.setForceActive(false);
+      simFt = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+      logConsole('[FORCE] 힘 제어 종료 (위치 제어 모드 복귀)', 'info');
+      return true;
+    };
+    globals.fc_guard_act = (on) => {
+      logConsole(`[FORCE] 접촉 가드 액션: ${on ? 'ARMED' : 'OFF'}`, 'info');
+      return true;
+    };
+
+    // Modbus TCP & Wrist RS-485 Electric Gripper Emulator
+    const modbusRegs = { 256: 1, 258: 800, 512: 1 };
+    globals.modbus_write = (slaveOrReg, regOrVal, maybeVal) => {
+      const reg = maybeVal === undefined ? slaveOrReg : regOrVal;
+      const val = maybeVal === undefined ? regOrVal : maybeVal;
+      modbusRegs[reg] = Number(val);
+      if (Number(reg) === 258 || Number(reg) === 1000) {
+        const closed = Number(val) < 400;
+        globals.set_gripper(closed);
+        logConsole(`[MODBUS TX] Reg[${reg}] <- ${val} (전동 그리퍼 ${closed ? '파지 닫힘' : '개방 열림'})`, 'ok');
+      } else {
+        logConsole(`[MODBUS TX] Reg[${reg}] <- ${val}`, 'info');
+      }
+      return true;
+    };
+    globals.modbus_read = (slaveOrReg, maybeReg) => {
+      const reg = maybeReg === undefined ? slaveOrReg : maybeReg;
+      const val = modbusRegs[reg] ?? 1;
+      logConsole(`[MODBUS RX] Reg[${reg}] = ${val}`, 'info');
+      return val;
+    };
+    globals.int16_to_byte_list = (val) => {
+      const n = Number(val) & 0xffff;
+      return { 1: (n >> 8) & 0xff, 2: n & 0xff };
+    };
+    globals.tool_write_raw_data_485 = (bytes) => {
+      const arr = Array.isArray(bytes)
+        ? bytes
+        : Object.keys(bytes || {}).sort((a, b) => Number(a) - Number(b)).map((k) => Number(bytes[k]));
+      const hex = arr.map((b) => (b & 0xff).toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      if (arr.length >= 6) {
+        const posVal = (arr[4] << 8) | arr[5];
+        globals.set_gripper(posVal < 400);
+      }
+      logConsole(`[RS-485 HEX TX] [${hex}]`, 'ok');
+      return true;
+    };
+
+    // Official BRILS Global Variables (values.json emulation) & Utilities
+    globals.get_value = (key) => {
+      const k = String(key);
+      return k in state.globalVars ? state.globalVars[k] : 0;
+    };
+    globals.set_value = (key, val) => {
+      const k = String(key);
+      state.globalVars[k] = val;
+      logConsole(`[GLOBAL] ${k} = ${typeof val === 'object' ? JSON.stringify(val) : String(val)}`, 'info');
+    };
+    globals.message = (txt) => logConsole(`[MSG] ${String(txt)}`, 'ok');
+    globals.log = (tag, val) => logConsole(`[LOG] ${String(tag)}: ${val ?? ''}`, 'info');
+    globals.deg2rad = (d) => (Number(d) * Math.PI) / 180;
+    globals.rad2deg = (r) => (Number(r) * 180) / Math.PI;
+    let simTimerStart = performance.now();
+    globals.timer_start = () => { simTimerStart = performance.now(); return 1; };
+    globals.timer_end = () => Number(((performance.now() - simTimerStart) / 1000).toFixed(3));
+    globals.abort = () => { throw new LuaAbortError('abort() 호출로 스크립트 종료'); };
+    globals.quit = () => { throw new LuaAbortError('quit() 호출로 프로그램 정상 종료'); };
   } else {
     globals.amr_move_to = async (x, y, yaw = null) => {
       const ok = amrSim.setGoal(Number(x), Number(y), yaw !== null ? Number(yaw) : null);
@@ -926,6 +1274,13 @@ function wireEvents() {
     loadPreset(e.target.value, state.mode);
   });
 
+  const wcSel = $('workcellSelect');
+  if (wcSel) {
+    wcSel.addEventListener('change', (e) => {
+      applyWorkcellMode(e.target.value, true);
+    });
+  }
+
   $('chkAutoAck').addEventListener('change', (e) => {
     plc.setAutoHandshake(e.target.checked);
   });
@@ -985,6 +1340,62 @@ function wireEvents() {
   });
 }
 
+// ---------- Workbench -> 3D Lab 1-Click Import Receiver ----------
+function applyWorkbenchImportFromHash() {
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#preset=')) {
+    const presetId = decodeURIComponent(hash.slice('#preset='.length));
+    const found = ARM_PRESETS.find((p) => p.id === presetId);
+    if (found) {
+      loadPreset(found.id, 'arm');
+      history.replaceState(null, '', window.location.pathname);
+      return true;
+    }
+  }
+  if (!hash.startsWith('#import=')) return false;
+  try {
+    const b64 = decodeURIComponent(hash.slice('#import='.length));
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const lua = new TextDecoder('utf-8').decode(bytes);
+    if (!lua.trim()) return false;
+
+    if (state.mode !== 'arm') {
+      const armBtn = document.querySelector('.mode-btn[data-mode="arm"]');
+      if (armBtn) armBtn.click();
+    }
+    state.armCode = lua;
+    const editor = $('luaEditor');
+    if (editor) {
+      editor.value = lua;
+      updateEditorGutter();
+      editor.scrollTop = 0;
+    }
+    // Auto-select matching 3D factory workcell layout for imported Workbench code
+    if (armScene) {
+      let inferred = 'standard';
+      if (/P_CNC2|OP20/i.test(lua)) inferred = 'tending_dual';
+      else if (/double_grip|DO10|더블\s*그리퍼/i.test(lua)) inferred = 'tending_double';
+      else if (/P_CNC1|OP10|머신텐딩|Unchuck/i.test(lua)) inferred = 'tending_single';
+      else if (/movec|move_spiral|fc_start|fc_config|modbus_write|tool_write_raw_data_485/i.test(lua)) inferred = 'sealing';
+      else if (/socket_open|VISION/i.test(lua)) inferred = 'vision';
+      else if (/read_reg|P_BIN_A|PROFINET/i.test(lua)) inferred = 'sorting';
+      else if (/P_MID|enable_singularity_control|장애물/i.test(lua)) inferred = 'obstacle';
+      else if (/P_CONV|컨베이어/i.test(lua)) inferred = 'conveyor';
+      else if (/P_PALLET_0|wk_cnt|uf1/i.test(lua)) inferred = 'pallet';
+      applyWorkcellMode(inferred, true);
+    }
+    logConsole('[BRILS Bridge] 워크벤치에서 자동 변환된 Lua 코드를 불러왔습니다. ▶ 실행 버튼으로 확인하세요!', 'ok');
+    showToast('BRILS 워크벤치 Lua 코드 자동 로드 완료! ▶ 실행해 보세요.');
+    history.replaceState(null, '', window.location.pathname);
+    return true;
+  } catch (err) {
+    logConsole(`[BRILS Bridge] Import 파싱 실패: ${err.message}`, 'warn');
+    return false;
+  }
+}
+
 // ---------- Boot ----------
 function init() {
   buildJogUI();
@@ -1005,8 +1416,21 @@ function init() {
   updateEditorGutter();
   wireEvents();
 
+  // If embedded inside portfolio FullscreenLabModal, switch cleanly via parent message
+  const wbBtn = $('btnOpenWorkbench');
+  if (wbBtn && window.parent && window.parent !== window) {
+    wbBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'BRILS_SWITCH_LAB', labId: 'brils-workbench' }, window.location.origin);
+    });
+  }
+
   logConsole('BRILS 3D Robotics & AMR Lua Lab 준비 완료.', 'ok');
-  logConsole('▶ 실행 버튼으로 바로 시뮬레이션을 돌리거나, 왼쪽 슬라이더로 자유 조그 후 포즈 변수를 저장해 보세요.');
+  const imported = applyWorkbenchImportFromHash();
+  if (!imported) {
+    logConsole('▶ 실행 버튼으로 바로 시뮬레이션을 돌리거나, 왼쪽 슬라이더로 자유 조그 후 포즈 변수를 저장해 보세요.');
+  }
+  window.addEventListener('hashchange', applyWorkbenchImportFromHash);
   requestAnimationFrame(amrLoop);
 }
 

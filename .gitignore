@@ -29,5 +29,6 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local design export reference (excluded from deploy repo)
+# Local design export / raw portable workbench reference (excluded from deploy repo)
 /stitch_titanium_glass_bento_portfolio/
+/brils-workbench_v2.2_20261204/

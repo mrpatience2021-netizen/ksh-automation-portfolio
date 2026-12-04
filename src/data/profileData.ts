@@ -393,6 +393,11 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
         href: '/robotics#lab-3d',
       },
       {
+        title: 'BRILS 실전 워크벤치 (.jspf · 16 레시피 · 204 API · 기초 2D 랩)',
+        subtitle: '5단계 Lua 빌더 · 하드웨어 린터 · 3D 시뮬레이터 1클릭 자동 변환 연동',
+        href: '/robotics#workbench',
+      },
+      {
         title: '로보틱스 2D 미션 랩 · 핸드셰이크 · Lua 아카이브',
         subtitle: '실시간 2-DOF IK · 360° LiDAR · 7신호 I/O 매핑 및 표준 코드 뷰어',
         href: '/robotics#mission-lab',

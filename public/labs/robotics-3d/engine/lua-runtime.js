@@ -17,9 +17,13 @@ class ReturnSignal {
 
 class BreakSignal {}
 
+class GotoSignal {
+  constructor(label) { this.label = label; }
+}
+
 const KEYWORDS = new Set([
   'local', 'if', 'then', 'elseif', 'else', 'end',
-  'for', 'do', 'while', 'function', 'return', 'break',
+  'for', 'do', 'while', 'repeat', 'until', 'function', 'return', 'break', 'goto',
   'true', 'false', 'nil', 'and', 'or', 'not'
 ]);
 
@@ -94,7 +98,7 @@ function tokenize(src) {
 
     // Two-character operators
     const two = src.slice(i, i + 2);
-    if (['==', '~=', '<=', '>=', '..'].includes(two)) {
+    if (['==', '~=', '<=', '>=', '..', '//', '::'].includes(two)) {
       tokens.push({ type: 'OP', value: two, line });
       i += 2;
       continue;
@@ -170,10 +174,20 @@ class Parser {
         this.expect('KW', 'end');
         return { type: 'FuncDecl', name, params, body, isLocal: true, line: t.line };
       }
-      const name = this.expect('IDENT').value;
-      let init = { type: 'Literal', value: null, line: t.line };
-      if (this.match('OP', '=')) init = this.parseExpr();
-      return { type: 'LocalVar', name, init, line: t.line };
+      const names = [this.expect('IDENT').value];
+      while (this.match('OP', ',')) {
+        names.push(this.expect('IDENT').value);
+      }
+      const inits = [];
+      if (this.match('OP', '=')) {
+        do {
+          inits.push(this.parseExpr());
+        } while (this.match('OP', ','));
+      }
+      if (names.length === 1) {
+        return { type: 'LocalVar', name: names[0], init: inits[0] || { type: 'Literal', value: null, line: t.line }, line: t.line };
+      }
+      return { type: 'LocalMultiVar', names, inits, line: t.line };
     }
 
     if (this.match('KW', 'function')) {
@@ -238,6 +252,24 @@ class Parser {
 
     if (this.match('KW', 'break')) {
       return { type: 'Break', line: t.line };
+    }
+
+    if (this.match('KW', 'goto')) {
+      const name = this.expect('IDENT', undefined, 'goto 대상 라벨 이름이 필요합니다.').value;
+      return { type: 'Goto', name, line: t.line };
+    }
+
+    if (this.match('OP', '::')) {
+      const name = this.expect('IDENT', undefined, '라벨 이름이 필요합니다.').value;
+      this.expect('OP', '::', '라벨은 ::이름:: 형태로 닫혀야 합니다.');
+      return { type: 'Label', name, line: t.line };
+    }
+
+    if (this.match('KW', 'repeat')) {
+      const body = this.parseBlock(['until']);
+      this.expect('KW', 'until');
+      const test = this.parseExpr();
+      return { type: 'Repeat', body, test, line: t.line };
     }
 
     // Assignment or Call expression
@@ -315,7 +347,7 @@ class Parser {
     let left = this.parseUnary();
     while (true) {
       const t = this.peek();
-      if (t.type === 'OP' && ['*', '/', '%', '^'].includes(t.value)) {
+      if (t.type === 'OP' && ['*', '/', '//', '%', '^'].includes(t.value)) {
         this.pos++;
         left = { type: 'Binary', op: t.value, left, right: this.parseUnary(), line: t.line };
       } else break;
@@ -488,6 +520,9 @@ export class LuaRunner {
       ceil: Math.ceil,
       min: Math.min,
       max: Math.max,
+      rad: (d) => (Number(d) * Math.PI) / 180,
+      deg: (r) => (Number(r) * 180) / Math.PI,
+      fmod: (a, b) => Number(a) % Number(b),
       pi: Math.PI
     });
     rootEnv.define('string', {
@@ -518,9 +553,26 @@ export class LuaRunner {
       }
     };
 
+    let gotoCount = 0;
     const evalBlock = async (stmts, env) => {
-      for (const stmt of stmts) {
+      const labels = Object.create(null);
+      for (let i = 0; i < stmts.length; i++) {
+        if (stmts[i].type === 'Label') labels[stmts[i].name] = i;
+      }
+      for (let i = 0; i < stmts.length; i++) {
+        const stmt = stmts[i];
+        if (stmt.type === 'Label') continue;
         const res = await evalStmt(stmt, env);
+        if (res instanceof GotoSignal) {
+          if (res.label in labels) {
+            if (++gotoCount > 400) {
+              throw new Error(`Line ${stmt.line}: goto 최대 점프 횟수(400회)를 초과했습니다.`);
+            }
+            i = labels[res.label];
+            continue;
+          }
+          return res;
+        }
         if (res instanceof ReturnSignal || res instanceof BreakSignal) return res;
       }
       return null;
@@ -533,6 +585,12 @@ export class LuaRunner {
         case 'LocalVar': {
           const val = await evalExpr(stmt.init, env);
           env.define(stmt.name, val);
+          return null;
+        }
+        case 'LocalMultiVar': {
+          const vals = [];
+          for (const ex of stmt.inits) vals.push(await evalExpr(ex, env));
+          stmt.names.forEach((n, idx) => env.define(n, vals[idx] ?? null));
           return null;
         }
         case 'FuncDecl': {
@@ -583,7 +641,7 @@ export class LuaRunner {
             loopEnv.define(stmt.varName, v);
             const res = await evalBlock(stmt.body, loopEnv);
             if (res instanceof BreakSignal) break;
-            if (res instanceof ReturnSignal) return res;
+            if (res instanceof ReturnSignal || res instanceof GotoSignal) return res;
           }
           return null;
         }
@@ -593,8 +651,20 @@ export class LuaRunner {
             if (++guard > 1000) throw new Error(`Line ${stmt.line}: while 무한 루프 방지 한계(1000회)에 도달했습니다.`);
             const res = await evalBlock(stmt.body, new Env(env));
             if (res instanceof BreakSignal) break;
-            if (res instanceof ReturnSignal) return res;
+            if (res instanceof ReturnSignal || res instanceof GotoSignal) return res;
           }
+          return null;
+        }
+        case 'Repeat': {
+          let guard = 0;
+          do {
+            if (++guard > 1000) throw new Error(`Line ${stmt.line}: repeat 무한 루프 방지 한계(1000회)에 도달했습니다.`);
+            const loopEnv = new Env(env);
+            const res = await evalBlock(stmt.body, loopEnv);
+            if (res instanceof BreakSignal) break;
+            if (res instanceof ReturnSignal || res instanceof GotoSignal) return res;
+            if (isTruthy(await evalExpr(stmt.test, loopEnv))) break;
+          } while (true);
           return null;
         }
         case 'Return': {
@@ -603,6 +673,10 @@ export class LuaRunner {
         }
         case 'Break':
           return new BreakSignal();
+        case 'Goto':
+          return new GotoSignal(stmt.name);
+        case 'Label':
+          return null;
         case 'ExprStmt':
           await evalExpr(stmt.expr, env);
           return null;
@@ -657,6 +731,7 @@ export class LuaRunner {
             case '-': return Number(l) - Number(r);
             case '*': return Number(l) * Number(r);
             case '/': return Number(l) / Number(r);
+            case '//': return Math.floor(Number(l) / Number(r));
             case '%': return Number(l) % Number(r);
             case '^': return Math.pow(Number(l), Number(r));
             case '..': return `${l ?? ''}${r ?? ''}`;

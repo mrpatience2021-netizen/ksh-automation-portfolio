@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261204b" />
   <script type="importmap">
     {
       "imports": {
@@ -44,6 +44,7 @@
         </div>
         <button type="button" class="btn-outline" id="btnToggleTheme" title="라이트 / 다크 모드 전환">☀️ 라이트</button>
         <button type="button" class="btn-outline" id="btnOpenGuides">공정 셋업 · 복붙 허브</button>
+        <a href="../brils-workbench/index.html" class="btn-outline" id="btnOpenWorkbench" style="text-decoration:none;display:inline-flex;align-items:center;" title="BRILS 실전 워크벤치 (.jspf · 204 API · 기초 2D 랩)">🧩 워크벤치</a>
         <button type="button" class="btn-emg" id="btnEmgStop" title="비상정지 (즉시 중단)">EMG 정지</button>
       </div>
     </header>
@@ -205,31 +206,46 @@
           <div id="armViewport" class="gl-canvas-host"></div>
           <div id="amrViewport" class="gl-canvas-host is-hidden"></div>
 
-          <!-- Top-Left Camera & Workcell Controls Overlay -->
-          <div class="hud-top-left">
-            <div class="hud-pill-group">
-              <button type="button" class="hud-btn" data-cam="iso">Iso</button>
-              <button type="button" class="hud-btn" data-cam="top">Top</button>
-              <button type="button" class="hud-btn" data-cam="front">Front</button>
-              <button type="button" class="hud-btn" data-cam="side">Side</button>
+          <!-- Top HUD Bar (Flex-wrap layout prevents overlap on 1280x800 / 1440x900) -->
+          <div class="hud-top-bar">
+            <div class="hud-top-left">
+              <div class="hud-pill-group">
+                <button type="button" class="hud-btn" data-cam="iso">Iso</button>
+                <button type="button" class="hud-btn" data-cam="top">Top</button>
+                <button type="button" class="hud-btn" data-cam="front">Front</button>
+                <button type="button" class="hud-btn" data-cam="side">Side</button>
+              </div>
+              <div class="hud-pill-group" id="armHudTools">
+                <select id="workcellSelect" class="hud-select" title="8종 모듈형 3D 워크셀 레이아웃 직접 전환">
+                  <option value="standard">🏭 CELL 01 · 표준 Pick &amp; Place</option>
+                  <option value="pallet">🏭 CELL 02 · N×M 팔레타이징 (uf1)</option>
+                  <option value="conveyor">🏭 CELL 03 · 컨베이어 포토센서</option>
+                  <option value="sorting">🏭 CELL 04 · PROFINET 3-Bin 분기</option>
+                  <option value="obstacle">🏭 CELL 05 · 중앙 장애물 우회</option>
+                  <option value="vision">🏭 CELL 06 · 2D 비전 카메라</option>
+                  <option value="sealing">🏭 CELL 07 · 정밀 실링 · 힘 제어</option>
+                  <option value="tending_single">🏭 CELL 08A · CNC 1:1 머신텐딩</option>
+                  <option value="tending_dual">🏭 CELL 08B · CNC OP10·OP20 듀얼</option>
+                  <option value="tending_double">🏭 CELL 08C · 더블 그리퍼 텐딩</option>
+                </select>
+                <button type="button" class="hud-btn" id="btnClearTrails">궤적 지우기</button>
+                <button type="button" class="hud-btn" id="btnResetCell">작업물 리셋</button>
+                <button type="button" class="hud-btn" id="btnToggleObstacle">장애물 기둥</button>
+              </div>
             </div>
-            <div class="hud-pill-group" id="armHudTools">
-              <button type="button" class="hud-btn" id="btnClearTrails">궤적 지우기</button>
-              <button type="button" class="hud-btn" id="btnResetCell">작업물 리셋</button>
-              <button type="button" class="hud-btn" id="btnToggleObstacle">장애물 기둥</button>
-            </div>
-          </div>
 
-          <!-- Top-Right Legend -->
-          <div class="hud-top-right" id="armLegend">
-            <span class="legend-item"><i class="dot-cyan"></i>MoveJ (관절 곡선)</span>
-            <span class="legend-item"><i class="dot-green"></i>MoveL (직선 보간)</span>
-            <span class="legend-item"><i class="dot-rgb"></i>RGB = XYZ</span>
-          </div>
-          <div class="hud-top-right is-hidden" id="amrLegend">
-            <span class="legend-item"><i class="dot-green"></i>360° LiDAR 스캔</span>
-            <span class="legend-item"><i class="dot-cyan"></i>A* Nav2 경로</span>
-            <span class="legend-item">바닥 클릭 = 목표 이동</span>
+            <div class="hud-top-right" id="armLegend">
+              <span class="legend-item"><i class="dot-cyan"></i>MoveJ</span>
+              <span class="legend-item"><i class="dot-green"></i>MoveL</span>
+              <span class="legend-item"><i class="dot-amber"></i>MoveC</span>
+              <span class="legend-item"><i class="dot-purple"></i>Spiral</span>
+              <span class="legend-item"><i class="dot-rgb"></i>XYZ</span>
+            </div>
+            <div class="hud-top-right is-hidden" id="amrLegend">
+              <span class="legend-item"><i class="dot-green"></i>360° LiDAR 스캔</span>
+              <span class="legend-item"><i class="dot-cyan"></i>A* Nav2 경로</span>
+              <span class="legend-item">바닥 클릭 = 목표 이동</span>
+            </div>
           </div>
 
           <!-- Bottom Telemetry Strip -->
@@ -325,6 +341,6 @@
 
   <div class="toast-msg" id="toastMsg"></div>
 
-  <script type="module" src="./ui/app.js"></script>
+  <script type="module" src="./ui/app.js?v=20261204b"></script>
 </body>
 </html>
