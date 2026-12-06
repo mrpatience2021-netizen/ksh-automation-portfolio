@@ -52,7 +52,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: '프로필', href: '/profile', key: 'profile' },
   { label: '로보틱스', href: '/robotics', key: 'robotics' },
   { label: 'PLC 랩', href: '/plc', key: 'plc' },
-  { label: 'AI·빌드', href: '/ai', key: 'ai' },
+  { label: 'AX·DX 빌드', href: '/ai', key: 'ai' },
 ];
 
 export const HERO_METRICS: HeroMetric[] = PROFILE_IDENTITY.kpiMetrics.map((m) => ({
@@ -95,16 +95,16 @@ export const CORE_CAPABILITIES: CapabilityCard[] = [
   },
   {
     id: 'ai',
-    indexLabel: '03. AI & 현장 웹 도구',
-    title: 'AI & FIELD TOOLS',
-    description: '현장 진단 웹 툴 3종 자체 제작 · GCP AI 심화(36h) · AIN GOLF 풀스택 배포',
-    techSpec: 'NEXT.JS · .JSPF LINTER · GCP VERTEX AI',
+    indexLabel: '03. AX·DX & AI 관제',
+    title: 'AX·DX & AI BUILD',
+    description: 'AutoOps Tower 디지털 트윈 관제탑 · 자체 웹 툴 4종 · AIN GOLF DX SaaS · GCP AI',
+    techSpec: 'AUTOOPS TOWER · SSOT · AI COPILOT · NEXT.JS',
     href: '/ai',
     theme: 'lavender',
     pills: [
-      { label: '자체 제작 툴', href: '/ai#tools', highlight: true },
-      { label: 'GCP 심화', href: '/ai#gcp' },
-      { label: 'AIN GOLF', href: '/ai#ain-golf', externalArrow: true },
+      { label: 'AutoOps Tower', href: '/ai#auto-ops-tower', highlight: true },
+      { label: '자체 웹 툴 4종', href: '/ai#tools' },
+      { label: 'AIN GOLF DX', href: '/ai#ain-golf', externalArrow: true },
     ],
   },
 ];

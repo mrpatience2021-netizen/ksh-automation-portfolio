@@ -48,10 +48,10 @@ export const IMPACT_METRICS = [
     detail: '2026.10 ~ 2026.12 (3개월 집중) · BRILS 실물 제어 · ROS 2 Jazzy · MELSEC I/O 연동',
   },
   {
-    label: 'SELF-BUILT TOOLS',
-    value: '자체 구축 웹 툴 3종',
-    title: '3D 로보틱스 랩 · BRILS 워크벤치 · PLC 시뮬레이터',
-    detail: '16종 레시피 3D 워크셀 · .jspf 린터/204 API · MELSEC 18종 래더 시뮬레이터',
+    label: 'AX·DX WEB TOOLS',
+    value: '자체 구축 웹 툴 4종',
+    title: 'AutoOps Tower · 3D 로보틱스 랩 · BRILS 워크벤치 · PLC 시뮬레이터',
+    detail: '디지털 트윈 AI 관제탑 · 16종 레시피 3D 워크셀 · .jspf 린터/204 API · MELSEC 18종 래더',
   },
   {
     label: 'GLOBAL FIELD PM',

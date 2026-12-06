@@ -21,7 +21,7 @@ export const PROFILE_IDENTITY = {
   portfolioBadge: 'PORTFOLIO — 2026 · ROBOTICS & AUTOMATION PM',
   seoTitle: '김성현 | Ricky Kim — 협동로봇(BRILS)·ROS 2 자동화 엔지니어 / 셋업 PM (2026)',
   positioning:
-    '협동로봇(BRILS) 실물 제어 · ROS 2 로보틱스 · 자동화 연동(PLC)에 해외 EPC 현장 관리와 AI 툴 제작 역량을 결합한 자동화 엔지니어 / 셋업 PM',
+    '협동로봇(BRILS) 실물 제어 · ROS 2 로보틱스 · 자동화 연동(PLC)에 해외 EPC 현장 관리와 제조 AX·DX 웹 툴 제작 역량을 결합한 자동화 엔지니어 / 셋업 PM',
   heroHeadline: '로봇·PLC 글로벌 자동화 전문가로의 여정.',
   livePortfolioUrl: 'https://ksh-automation-portfolio.vercel.app',
   footerSubtext: '협동로봇(BRILS) · ROS 2 · 글로벌 자동화 셋업 PM 포트폴리오',
@@ -49,11 +49,11 @@ export const PROFILE_IDENTITY = {
     },
     {
       id: 'web-tools',
-      kicker: 'SELF-BUILT LABS',
-      value: '자체 구축 웹 툴 3종',
-      label: '3D 로보틱스 랩 · BRILS 워크벤치 · PLC 시뮬레이터',
-      sublabel: '16종 레시피 · 204 API · 18종 래더',
-      href: '/robotics#lab-3d',
+      kicker: 'AX·DX WEB TOOLS',
+      value: '자체 구축 웹 툴 4종',
+      label: 'AutoOps Tower · 3D 로보틱스 랩 · BRILS 워크벤치 · PLC 시뮬레이터',
+      sublabel: '디지털 트윈 관제탑 · 16종 레시피 · 204 API · 18종 래더',
+      href: '/ai#auto-ops-tower',
       icon: 'layers',
     },
     {

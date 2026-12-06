@@ -17,11 +17,16 @@ export interface CustomToolProject {
   summary: string;
   stack: string[];
   features: string[];
+  featured?: boolean;
+  liveDomain?: string;
   href?: string;
   hrefLabel?: string;
-  /** 독립 전체화면 실행 URL (예: /labs/robotics-3d/index.html) */
+  /** 독립 전체화면 또는 라이브 실행 URL (예: https://auto-ops-tower.vercel.app/) */
   directUrl?: string;
   directUrlLabel?: string;
+  /** GitHub 저장소 URL */
+  githubUrl?: string;
+  githubLabel?: string;
   external?: boolean;
   /** 추후 public/images/ai/ 에 캡처 추가 시 자동 노출됩니다. */
   thumbnail?: string;
@@ -123,6 +128,36 @@ export const AIN_GOLF_SHOWCASE = {
 };
 
 export const CUSTOM_TOOLS_ARCHIVE: CustomToolProject[] = [
+  {
+    id: 'auto-ops-tower',
+    featured: true,
+    badge: 'FLAGSHIP AX·DX · LIVE CONTROL TOWER',
+    status: '운영 중 · Vercel Live',
+    liveDomain: 'auto-ops-tower.vercel.app',
+    title: 'AutoOps Tower — 범용 공장 자동화 디지털 트윈 & AI 관제 플랫폼',
+    summary:
+      '특정 로봇/PLC 벤더에 종속되지 않는 단일 진실 공급원(machine_ssot.json) 기반의 산업용 관제탑 및 가상 시운전 아키텍처',
+    stack: [
+      'ISA-101 HMI',
+      'Procedural 3D Twin',
+      'machine_ssot.json',
+      'LOTO / IL-01~03',
+      '3-Tier Historian',
+      'Multimodal AI Copilot',
+      'Auto ICD Generator',
+    ],
+    features: [
+      'ISA-101 산업용 HMI & 3D 트윈: 6축 협동로봇·롤러 컨베이어·CNC 자동문 프로시저럴 3D 프리팹 및 DI 피드백 기반 동기화(No False Green)',
+      '안전 제어권 & LOTO 폐루프: AUTO / MANUAL / LOTO 3단 제어권, IL-01~03 인터락, HW 고장 시 인간 OK 사인 → QA 6/6 재검증 복구 루프',
+      '멀티 벤더 SSOT 계약 & Historian: ssot_package.json 기반 BRILS(m/rad/Z-up)·MELSEC(X0./Y0.)·ROS 2 변환 어댑터 및 3계층 백데이터 수명주기(L1 RAM → L2 요약/블랙박스 → L3 퍼지)',
+      'AI 코파일럿 & ICD 인계서: 멀티모달 채팅(CSV/스펙 첨부)을 통한 3D 설비 핫 리로드, 외부 업체용 I/O 할당·예비 접점 인계서(ICD) 자동 생성',
+    ],
+    directUrl: 'https://auto-ops-tower.vercel.app/',
+    directUrlLabel: 'Live Demo 바로 실행',
+    githubUrl: 'https://github.com/mrpatience2021-netizen/auto-ops-tower',
+    githubLabel: 'GitHub 저장소',
+    external: true,
+  },
   {
     id: 'brills-3d-lua-lab',
     badge: '3D WEBGL SANDBOX',

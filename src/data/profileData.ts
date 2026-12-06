@@ -169,20 +169,21 @@ export const CORE_SKILL_CARDS: CoreSkillCardItem[] = [
   {
     id: 'plc-ai-tools',
     tier: 'Bridge',
-    title: 'PLC 연동 & AI 현장 도구 제작',
+    title: 'PLC 연동 & 제조 AX·DX 웹 도구 제작',
     accent: 'lavender',
     techTags: [
       'MELSEC PLC (GX Works2/3 기초·진행 중)',
       '인버터·HMI 기초',
-      'Next.js · AI · GCP',
+      'ISA-101 · SSOT · Next.js · AI · GCP',
     ],
     fieldApplications: [
       '스캔타임·자기유지·인터록 기본 래더 및 로봇-PLC 2-Way I/O 핸드셰이크(Start/EMG b접점/Busy/Done/Ack) 연동 구조 이해',
-      '현장 매뉴얼·에러코드·.jspf 린터 등 반복 실수를 줄이는 실전 웹/AI 진단 도구 직접 제작·배포',
+      '벤더 독립형 디지털 트윈 AI 관제탑(AutoOps Tower: LOTO·인터락·SSOT·ICD 인계서) 및 .jspf 린터·시뮬레이터 직접 제작·배포',
     ],
     links: [
+      { label: 'AutoOps Tower 관제탑', href: '/ai#auto-ops-tower' },
       { label: 'MELSEC PLC 학습 허브', href: '/plc' },
-      { label: 'AI 현장 도구 아카이브', href: '/ai#tools' },
+      { label: 'AX·DX 빌드 허브', href: '/ai#tools' },
     ],
   },
   {
@@ -286,20 +287,20 @@ export const SPEC_TILES: SpecTileItem[] = [
   {
     id: 'os-tools-build',
     icon: 'terminal',
-    title: 'OS · 툴 · 빌드',
-    keyword: '웹 툴 3종 · Linux · ERP',
+    title: 'OS · 툴 · AX·DX',
+    keyword: '웹 툴 4종 · Linux · ERP',
     surface: 'lavender',
-    modalSubtitle: '자체 구축 로보틱스·PLC 웹 워크벤치 3종, Ubuntu/WSL2, 기업 ERP 및 AI 도구',
+    modalSubtitle: '자체 구축 디지털 트윈 관제탑·로보틱스·PLC 웹 도구 4종, Ubuntu/WSL2, 기업 ERP 및 AI 도구',
     details: [
       {
-        title: '로보틱스·PLC 실전 웹 도구 3종 자체 제작·배포',
-        meta: 'Next.js · Three.js · Vanilla ESM · Vercel',
-        desc: '3D 6축/AMR 시뮬레이터(16종 레시피), BRILS .jspf 워크벤치(204 API·린터), MELSEC 18종 래더 시뮬레이터 직접 구축',
+        title: '제조 AX·DX 관제탑 & 로보틱스·PLC 웹 도구 4종 자체 제작·배포',
+        meta: 'Next.js · Three.js · ISA-101 · SSOT · Vercel',
+        desc: 'AutoOps Tower 디지털 트윈 AI 관제탑, 3D 6축/AMR 시뮬레이터(16종 레시피), BRILS .jspf 워크벤치(204 API·린터), MELSEC 18종 래더 시뮬레이터 직접 구축',
       },
       {
-        title: 'Ubuntu (WSL2) & 풀스택 프로토타이핑',
+        title: 'Ubuntu (WSL2) & 풀스택 DX 프로토타이핑',
         meta: 'ROS 2 WSL2 · Next.js · Supabase · GCP',
-        desc: '리눅스 ROS 2 실습 환경 구축 및 AIN GOLF MVP 기획~실배포 완수',
+        desc: '리눅스 ROS 2 실습 환경 구축 및 AIN GOLF B2B DX SaaS 기획~실배포 완수',
       },
       {
         title: '기업 ERP & 글로벌 항공 GDS',
@@ -307,15 +308,20 @@ export const SPEC_TILES: SpecTileItem[] = [
         desc: '연 80억 규모 정산·예약·I/O 맵/원가표 작성 및 IR 제안서 시각화',
       },
     ],
-    tags: ['3D 로보틱스 랩', 'BRILS 워크벤치', 'PLC 시뮬레이터', 'Ubuntu WSL2', 'Next.js · GCP', '하나허브 ERP'],
+    tags: ['AutoOps Tower', '3D 로보틱스 랩', 'BRILS 워크벤치', 'PLC 시뮬레이터', 'Ubuntu WSL2', 'Next.js · GCP'],
     proofs: [
+      {
+        title: 'AutoOps Tower — 범용 공장 자동화 디지털 트윈 & AI 관제 플랫폼',
+        subtitle: 'ISA-101 HMI · LOTO/인터락 · 멀티벤더 SSOT · AI 코파일럿 · ICD 자동 생성',
+        href: '/ai#auto-ops-tower',
+      },
       {
         title: 'BRILS 실전 워크벤치 (.jspf · 16 레시피 · 204 API)',
         subtitle: '기초 2D 랩 5종 · 5단계 빌더 · 하드웨어 린터 · 3D 1클릭 연동',
         href: '/robotics#workbench',
       },
     ],
-    sectorLinks: [{ label: 'AI·현장 도구 보기', href: '/ai#tools' }],
+    sectorLinks: [{ label: 'AX·DX 빌드 허브 보기', href: '/ai#tools' }],
   },
   {
     id: 'languages',
@@ -474,28 +480,35 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
   {
     id: 'automation-tools-2026',
     period: '2026.10 ~ 진행 중',
-    title: '로보틱스·PLC 실전 웹 워크벤치 & 시뮬레이터 자체 구축',
-    org: '현장 시운전·학습용 인터랙티브 웹 도구 3종 직접 설계·배포',
+    title: '제조 AX·DX 관제탑(AutoOps Tower) & 로보틱스·PLC 웹 툴 4종 자체 구축',
+    org: '현장 시운전·관제·학습용 인터랙티브 웹앱 4종 직접 설계·배포',
     track: 'robotics',
-    trackLabel: '자체 웹 툴 · 빌드',
+    trackLabel: 'AX·DX 웹 툴 · 빌드',
     summary:
-      '현장 티칭·코딩·I/O 시운전 실수를 줄이기 위해 3D 6축/AMR Lua 시뮬레이터, BRILS .jspf 자동 조립·린터 워크벤치, MELSEC 18종 래더 시뮬레이터를 직접 제작·배포',
+      '벤더 독립형 공장 디지털 트윈 AI 관제탑(AutoOps Tower)과 3D 6축/AMR Lua 시뮬레이터, BRILS .jspf 워크벤치, MELSEC 18종 래더 시뮬레이터를 직접 설계·배포',
     highlights: [
+      '[AutoOps Tower — 디지털 트윈 & AI 관제탑] 단일 진실 공급원(machine_ssot.json) 기반 ISA-101 HMI·프로시저럴 3D 트윈(No False Green), AUTO/MANUAL/LOTO 3단 제어권·IL-01~03 인터락, BRILS·MELSEC·ROS 2 어댑터, 3계층 Historian 및 멀티모달 AI 코파일럿·ICD 인계서 자동 생성 구현',
       '[3D 6축/AMR Lua 시뮬레이터] Three.js WebGL 6축 FK/IK 조그(최대 오차 0.5mm 이하), 16종 BRILS 공식 레시피, 8종 모듈형 3D 공장 워크셀(팔레타이징·비전·실링·CNC 머신텐딩) 및 360° LiDAR A* 주행 구현',
       '[BRILS 실전 워크벤치] .jspf/values.json 자동 조립·하드웨어 린터, 16종 현장 레시피, 204 공식 API 역검색, 기초 2D 랩 5종·5단계 Lua 빌더 및 3D 시뮬레이터 1클릭 자동 변환 연동',
       '[MELSEC PLC 학습 허브] GX Works2/3 18종 실전 래더 시뮬레이터(50ms 스캔), K1Y20 바이너리 계산기, 시운전 트러블슈팅 DB 및 현장 CS 진단 AI 프롬프트 체계화',
     ],
-    tags: ['3D 6축/AMR 시뮬레이터', 'BRILS .jspf 린터 · 204 API', '16종 레시피', 'MELSEC 18종 래더'],
+    tags: ['AutoOps Tower (SSOT·LOTO)', '3D 6축/AMR 시뮬레이터', 'BRILS .jspf 린터 · 204 API', 'MELSEC 18종 래더'],
     proofs: [
       {
-        title: '3D 로보틱스 랩 바로 실행',
-        subtitle: '16종 BRILS 공식 레시피 & 8종 워크셀 3D 실시간 구동',
-        href: '/robotics#lab-3d',
+        title: 'AutoOps Tower — 디지털 트윈 AI 관제탑 (Live)',
+        subtitle: 'auto-ops-tower.vercel.app · ISA-101 HMI · LOTO · SSOT · ICD',
+        href: 'https://auto-ops-tower.vercel.app/',
+        external: true,
       },
       {
-        title: 'BRILS 워크벤치 바로 실행',
-        subtitle: '.jspf 자동 조립 · 린터 · 204 API 역검색 스튜디오',
-        href: '/robotics#workbench',
+        title: 'AX·DX 빌드 — AutoOps Tower 상세 아키텍처',
+        subtitle: '핵심 설계 4축 & GitHub 저장소 바로가기',
+        href: '/ai#auto-ops-tower',
+      },
+      {
+        title: '3D 로보틱스 랩 & BRILS 워크벤치',
+        subtitle: '16종 BRILS 공식 레시피 · 8종 워크셀 · .jspf 린터',
+        href: '/robotics#lab-3d',
       },
       {
         title: 'MELSEC PLC 18종 래더 시뮬레이터',
@@ -520,7 +533,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     tags: ['Next.js', 'Supabase', 'Vercel Live', 'GCP BigQuery/Vertex AI', 'AI Leader'],
     proofs: [
       {
-        title: 'AI·빌드 — AIN GOLF 아키텍처 상세 분석',
+        title: 'AX·DX 빌드 — AIN GOLF B2B DX 아키텍처 상세 분석',
         subtitle: 'B2C · Top 3 발표 · SaaS · Admin ERP 구조',
         href: '/ai#ain-golf',
       },
@@ -548,7 +561,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     tags: ['썰푸는 상점 @ssulshop', 'OSMU 5대 채널', '4개월 매일 1건', 'AI 파이프라인'],
     proofs: [
       {
-        title: 'AI·빌드 — OSMU 4단계 자동화 파이프라인 요약',
+        title: 'AX·DX 빌드 — OSMU 4단계 자동화 파이프라인 요약',
         subtitle: '120일+ 연속 발행 워크플로우 보기',
         href: '/ai#shorts',
       },
@@ -587,7 +600,7 @@ export const CAREER_TIMELINE: CareerTimelineItem[] = [
     tags: ['다낭 갤러리아 POS 셋업', '모스트커피', '스마트스토어', '유튜브 메타박스'],
     proofs: [
       {
-        title: 'AI·빌드 — 콘텐츠·미디어 제작 파이프라인',
+        title: 'AX·DX 빌드 — 콘텐츠·미디어 제작 파이프라인',
         subtitle: '유튜브 메타박스 & OSMU 쇼츠 실행 아카이브',
         href: '/ai#youtube',
       },
@@ -747,16 +760,16 @@ export const SKILL_PROOF_MATRIX: SkillProofCategory[] = [
   },
   {
     id: 'ai-it',
-    title: 'AI · Cloud · Web Tools',
-    subtitle: '자체 웹 툴 3종 · 클라우드',
+    title: 'AX·DX · Cloud · Web Tools',
+    subtitle: '자체 웹 툴 4종 · 클라우드',
     accent: 'purple',
     items: [
+      'AutoOps Tower 디지털 트윈 AI 관제탑 (ISA-101 · SSOT)',
       'BRILS 3D 6축/AMR Lua 랩 (16종 레시피·8워크셀)',
       'BRILS 실전 워크벤치 (.jspf 린터 · 204 API)',
       'MELSEC 18종 래더 시뮬레이터 · 트러블슈팅 DB',
-      'Google Cloud 심화 36h (BigQuery/Vertex AI)',
-      'Google Skills AI Leader · AIN GOLF MVP 배포',
-      'AI OSMU 쇼츠 4개월 매일 1건 실행',
+      'Google Cloud 심화 36h · Google Skills AI Leader',
+      'AIN GOLF B2B DX SaaS 배포 · OSMU 쇼츠 4개월',
     ],
   },
   {

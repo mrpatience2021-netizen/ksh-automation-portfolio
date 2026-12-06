@@ -36,21 +36,21 @@ type FieldSubTab = 'shorts' | 'youtube';
 const AI_PILLARS: [PillarCardMeta, PillarCardMeta, PillarCardMeta] = [
   {
     id: 'lab',
-    badge: 'PILLAR 01 · LAB',
-    countLabel: 'Live Web Apps',
-    title: 'Lab · 라이브 웹앱 & 자체 툴',
+    badge: 'PILLAR 01 · AX·DX LAB',
+    countLabel: 'Control Tower + Tools',
+    title: 'Lab · AutoOps Tower & 자체 웹 툴',
     description:
-      'AIN GOLF 풀스택 MVP 라이브 쇼케이스 & MELSEC PLC 18종 학습 허브·자체 자동화 툴 아카이브',
-    tags: ['AIN GOLF MVP', '자체 제작 툴'],
+      '범용 디지털 트윈 AI 관제탑(AutoOps Tower), 로보틱스·PLC 웹 툴 4종 & AIN GOLF B2B DX SaaS 라이브 쇼케이스',
+    tags: ['AutoOps Tower', '자체 웹 툴 4종', 'AIN GOLF DX'],
     icon: Sparkles,
   },
   {
     id: 'reference',
     badge: 'PILLAR 02 · REFERENCE',
     countLabel: 'Cloud + Pipeline',
-    title: 'Reference · 클라우드 AI & 제작 파이프라인',
+    title: 'Reference · 클라우드 AX & 제작 파이프라인',
     description:
-      'GCP AI 심화(36h)·AI Leader 수료, Ignition SCADA 클라우드 로드맵 & AI OSMU 제작 파이프라인',
+      'GCP AI 심화(36h)·AI Leader 수료, OT-IT 클라우드 로드맵 & AI OSMU 자동화 파이프라인',
     tags: ['GCP · AI Leader', 'OSMU 파이프라인'],
     icon: BookOpen,
   },
@@ -60,7 +60,7 @@ const AI_PILLARS: [PillarCardMeta, PillarCardMeta, PillarCardMeta] = [
     countLabel: 'Execution Archive',
     title: 'Field Log · 매일 실행 아카이브 & 미디어/IR',
     description:
-      '썰푸는 상점 4개월 매일 1건 OSMU 실행 로그, 유튜브 메타박스 · IR 피칭 & 로컬 AI 실험 노트',
+      '썰푸는 상점 4개월 매일 1건 OSMU 실행 로그, 유튜브 메타박스 · IR 피칭 & 현장 AX 실험 노트',
     tags: ['OSMU 쇼츠 4개월', '유튜브 · IR 피칭'],
     icon: Wrench,
   },
@@ -68,7 +68,7 @@ const AI_PILLARS: [PillarCardMeta, PillarCardMeta, PillarCardMeta] = [
 
 export default function AiWorkspacePage() {
   const [activePillar, setActivePillar] = useState<PillarId>('lab');
-  const [labTab, setLabTab] = useState<LabSubTab>('ain-golf');
+  const [labTab, setLabTab] = useState<LabSubTab>('tools');
   const [refTab, setRefTab] = useState<RefSubTab>('gcp');
   const [fieldTab, setFieldTab] = useState<FieldSubTab>('shorts');
 
@@ -85,14 +85,18 @@ export default function AiWorkspacePage() {
     if (!hash) return;
 
     let targetId = '';
-    if (hash === 'ain-golf') {
+    if (hash === 'auto-ops-tower') {
       setActivePillar('lab');
-      setLabTab('ain-golf');
-      targetId = 'ain-golf';
+      setLabTab('tools');
+      targetId = 'auto-ops-tower';
     } else if (hash === 'tools') {
       setActivePillar('lab');
       setLabTab('tools');
       targetId = 'tools';
+    } else if (hash === 'ain-golf') {
+      setActivePillar('lab');
+      setLabTab('ain-golf');
+      targetId = 'ain-golf';
     } else if (hash === 'gcp' || hash === 'ai-leader') {
       setActivePillar('reference');
       setRefTab('gcp');
@@ -134,14 +138,14 @@ export default function AiWorkspacePage() {
 
       <div className="relative z-10 max-w-[1340px] mx-auto px-5 sm:px-6 lg:px-8 py-5 lg:py-6">
         <SubpageBreadcrumb
-          sectionCode="03. AI & FIELD TOOLS · 3-PILLAR WORKSPACE"
-          sectionTitle="현장 AI 도구 제작 · 풀스택 웹 빌드 · 실행 아카이브"
-          subtitle="현장 실수를 줄이는 로보틱스·PLC 자체 웹 도구 3종과 AIN GOLF 풀스택 배포(Lab), GCP·OSMU 파이프라인(Reference), 실행 로그(Field Log)를 통합했습니다."
-          rightBadge="Next.js · Supabase · GCP · Vertex AI"
+          sectionCode="03. AX·DX & AI BUILD · 3-PILLAR WORKSPACE"
+          sectionTitle="제조 AX·DX 관제 · 자체 웹 툴 · AI 워크플로우"
+          subtitle="범용 공장 디지털 트윈 관제탑(AutoOps Tower)과 자체 제작 자동화 웹 툴 4종·AIN GOLF B2B DX SaaS(Lab), GCP·OSMU 파이프라인(Reference), 실행 로그(Field Log)를 통합했습니다."
+          rightBadge="AutoOps Tower · SSOT · Next.js · GCP AI"
         />
 
         <ThreePillarSwitcher
-          ariaLabel="AI 및 웹 빌드 3-Pillar 대분류 선택"
+          ariaLabel="AX·DX 빌드 3-Pillar 대분류 선택"
           pillars={AI_PILLARS}
           activePillar={activePillar}
           onSelect={setActivePillar}
@@ -152,8 +156,8 @@ export default function AiWorkspacePage() {
           <SubTabBar
             activePillar="lab"
             tabs={[
-              { id: 'ain-golf', label: 'AIN GOLF MVP', icon: Sparkles },
-              { id: 'tools', label: '자체 제작 툴 & 웹앱', icon: Cpu },
+              { id: 'tools', label: 'AutoOps Tower & 자체 웹 툴', icon: Cpu },
+              { id: 'ain-golf', label: 'AIN GOLF (B2B DX SaaS)', icon: Sparkles },
             ]}
             activeTab={labTab}
             onSelect={setLabTab}
