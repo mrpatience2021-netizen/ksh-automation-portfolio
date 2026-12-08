@@ -2,21 +2,30 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
+  Cpu,
+  ExternalLink,
   Keyboard,
   Layers,
   Scale,
   Search,
+  ShieldCheck,
   Sparkles,
   X,
   ZoomIn,
 } from 'lucide-react';
 import {
+  BASE_SLOT_SPECS,
   DEVICE_MAP,
+  FIELD_MACRO_MICRO_PITFALLS,
   GX_SHORTCUT_GROUPS,
+  OPEN_SOURCE_REFS,
   OPTIMIZATION_GUIDES,
   PLC_REFERENCE_CARDS,
   PLC_TOP_COMMANDS,
+  Q_VS_A_COMPARISON,
+  SW_COMPAT_MATRIX,
   TOP_COMMAND_GROUPS,
   TopCommandGroupKey,
 } from '@/data/plcData';
@@ -52,7 +61,6 @@ function ConditionalRefImage({
 }) {
   const [failed, setFailed] = useState(false);
 
-  // 조건부 렌더링: 경로가 없거나 이미지 로드 실패 시 빈 박스/깨진 아이콘을 절대 렌더링하지 않음
   if (!src || src.trim().length === 0 || failed) {
     return null;
   }
@@ -83,7 +91,7 @@ function ConditionalRefImage({
 }
 
 // ============================================================================
-// Reference Sub-tab 1: PLC 원리 & 구조 (비주얼 퍼스트 카드 3종 + 라이트박스)
+// Reference Sub-tab 1: PLC 전반 이해 & 투입 전 필독 노트
 // ============================================================================
 export function PlcPrinciplesTab() {
   const [lightbox, setLightbox] = useState<{ src: string; alt: string; caption?: string } | null>(
@@ -101,15 +109,124 @@ export function PlcPrinciplesTab() {
 
   return (
     <div className="space-y-6">
+      {/* 0. 현장 투입 전 필독 노트: SW 호환성 + Q vs A 시리즈 + 베이스/슬롯 규격 */}
+      <section className="rounded-3xl bg-gradient-to-br from-[#141923] via-[#1c2638] to-[#213145] text-white border border-white/10 shadow-glass-dark overflow-hidden">
+        <div className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-mono text-[10.5px] uppercase tracking-wider font-bold text-sky-300 flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5" />
+              PRE-DEPLOYMENT BRIEFING · 현장 투입 전 필독 노트
+            </span>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white mt-0.5">
+              SW 호환성(GXW2 vs GXW3) · Q vs A 시리즈 · 베이스/슬롯 규격 총정리
+            </h2>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-[#2563EB] text-white font-mono text-[11px] font-bold">
+            교육장 실물: Q03UDE · GX Works2
+          </span>
+        </div>
+
+        <div className="p-5 sm:p-6 space-y-5">
+          {/* A. SW Compatibility Cards */}
+          <div>
+            <div className="text-xs font-display font-bold text-sky-300 mb-2.5">
+              1. 엔지니어링 SW 기종별 호환성 (투입 전 최우선 확인!)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {SW_COMPAT_MATRIX.map((row) => (
+                <div
+                  key={row.sw}
+                  className={`p-4 rounded-2xl border space-y-2 text-xs ${
+                    row.tone === 'primary'
+                      ? 'bg-[#2563EB]/20 border-[#2563EB]/70'
+                      : row.tone === 'purple'
+                      ? 'bg-purple-500/15 border-purple-400/40'
+                      : 'bg-white/5 border-white/15'
+                  }`}
+                >
+                  <div className="font-display font-bold text-sm text-white">{row.sw}</div>
+                  <div className="font-mono text-[11px] text-sky-200 font-semibold">{row.cpus}</div>
+                  <div className="text-[11px] text-slate-300 leading-relaxed">{row.projectType}</div>
+                  <div className="pt-2 border-t border-white/10 text-[11px] font-semibold text-amber-200 leading-relaxed">
+                    {row.mustKnow}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* B. Q Series vs A Series */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5 rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2.5">
+              <div className="text-xs font-display font-bold text-sky-300">
+                2. MELSEC-Q 시리즈 vs 구형 A 시리즈 핵심 차이
+              </div>
+              <div className="space-y-2 text-[11.5px]">
+                {Q_VS_A_COMPARISON.map((row) => (
+                  <div key={row.item} className="p-2.5 rounded-xl bg-black/25 border border-white/10 space-y-1">
+                    <div className="font-bold text-white">{row.item}</div>
+                    <div className="text-emerald-300">
+                      <b className="font-mono">Q:</b> {row.qSeries}
+                    </div>
+                    <div className="text-slate-400">
+                      <b className="font-mono">A:</b> {row.aSeries}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* C. Base & Slot Types Table */}
+            <div className="lg:col-span-7 rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-display font-bold text-sky-300">
+                  3. MELSEC-Q 베이스(Base) &amp; 슬롯(Slot) 종류별 규격표
+                </div>
+                <span className="font-mono text-[10.5px] text-slate-300">
+                  최대 7단 증설 (8베이스 · 64모듈 · 13.2m)
+                </span>
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-white/10">
+                <table className="w-full text-left border-collapse text-[11px] min-w-[480px]">
+                  <thead>
+                    <tr className="bg-white/10 text-sky-200 font-mono">
+                      <th className="py-2 px-3">형명</th>
+                      <th className="py-2 px-3">구분 / 슬롯</th>
+                      <th className="py-2 px-3">전원</th>
+                      <th className="py-2 px-3">현장 핵심 포인트</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10 text-slate-200">
+                    {BASE_SLOT_SPECS.map((b) => (
+                      <tr key={b.model} className="hover:bg-white/5">
+                        <td className="py-2 px-3 font-mono font-bold text-white whitespace-nowrap">
+                          {b.model}
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap">
+                          <div className="font-semibold text-sky-200">{b.kind}</div>
+                          <div className="text-[10px] text-slate-400">{b.slots}</div>
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-300">{b.power}</td>
+                        <td className="py-2 px-3 text-slate-300 leading-relaxed">{b.fieldNote}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 1. PLC 전반 이해 & 닥스 핵심 가이드 카드 3종 */}
       <div className="grid grid-cols-1 gap-5">
         {PLC_REFERENCE_CARDS.map((card, idx) => {
-          const isAccentBlue = idx === 0;
-          const isAccentAmber = idx === 1;
-          const headerTone = isAccentBlue
-            ? 'from-[#dce9ff] via-[#ecf3ff] to-white'
-            : isAccentAmber
-            ? 'from-[#eef4ff] via-[#f6f9ff] to-white'
-            : 'from-[#e9ddff] via-[#eeefff] to-white';
+          const headerTone =
+            idx === 0
+              ? 'from-[#dce9ff] via-[#ecf3ff] to-white'
+              : idx === 1
+              ? 'from-[#eef4ff] via-[#f6f9ff] to-white'
+              : 'from-[#e9ddff] via-[#eeefff] to-white';
 
           return (
             <article
@@ -144,7 +261,6 @@ export function PlcPrinciplesTab() {
                   {card.lead}
                 </p>
 
-                {/* 조건부 시각 이미지 (경로 존재 & 로드 성공 시에만 노출 + 클릭 시 라이트박스) */}
                 <ConditionalRefImage
                   src={card.image}
                   alt={card.title}
@@ -181,6 +297,51 @@ export function PlcPrinciplesTab() {
           );
         })}
       </div>
+
+      {/* 2. 검증된 산업 표준 오픈소스 & 라이브러리 맵 */}
+      <section className="rounded-3xl bg-white/95 border border-outline-variant/45 p-6 shadow-glass space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-display text-[11px] uppercase tracking-[0.06em] font-bold text-primary flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              VERIFIED INDUSTRIAL ECOSYSTEM
+            </span>
+            <h2 className="font-display text-lg font-bold text-on-surface mt-0.5">
+              현장 표준 학습용 오픈소스 &amp; 공식 라이브러리 맵
+            </h2>
+          </div>
+          <span className="text-xs text-on-surface-variant">
+            GXW 바이너리 한계를 넘어 PackML · 가상 시운전 · MC Protocol 실무 코드 참조
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {OPEN_SOURCE_REFS.map((ref) => (
+            <a
+              key={ref.name}
+              href={ref.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group p-4 rounded-2xl bg-surface-container-low/65 hover:bg-[#eef4ff] border border-outline-variant/40 hover:border-primary/40 transition flex flex-col justify-between gap-2"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-outline-variant/40 font-mono text-[10px] font-bold text-primary">
+                    {ref.category}
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-on-surface-variant group-hover:text-primary transition" />
+                </div>
+                <div className="font-mono text-xs font-bold text-on-surface group-hover:text-primary break-all">
+                  {ref.name}
+                </div>
+                <p className="text-[11.5px] text-on-surface-variant mt-1 leading-relaxed">
+                  {ref.summary}
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
 
       {/* Image Lightbox Modal */}
       {lightbox && (
@@ -223,7 +384,7 @@ export function PlcPrinciplesTab() {
 }
 
 // ============================================================================
-// Reference Sub-tab 2: 빈출 명령어 Top 20 (현장 6대 그룹 + GX Works 단축키 + 메모리 맵)
+// Reference Sub-tab 2: 빈출 명령어 Top 20 + Macro/Micro 핵심 함정 5선 + 단축키/메모리맵
 // ============================================================================
 export function PlcTopCommandsTab() {
   const [groupFilter, setGroupFilter] = useState<TopCommandGroupKey>('전체');
@@ -234,8 +395,8 @@ export function PlcTopCommandsTab() {
     '1. 비교',
     '2. 연산·카운트',
     '3. 데이터 전송',
-    '4. 일괄 리셋',
-    '5. 시프트',
+    '4. 일괄 리셋·토글',
+    '5. 시프트(Q표준)',
     '6. 특수모듈',
   ];
 
@@ -254,13 +415,55 @@ export function PlcTopCommandsTab() {
 
   return (
     <div className="space-y-6">
-      {/* 1. 현장 6대 그룹 한눈에 보기 (클릭 시 아래 테이블 필터 연동) */}
+      {/* 0. Macro/Micro 현장 핵심 주의 포인트 5선 (꼭 필요한 실전 검증 지식만) */}
+      <section className="rounded-3xl bg-white/95 border border-rose-200/80 p-5 sm:p-6 shadow-glass space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-mono text-[11px] uppercase tracking-wider font-bold text-rose-600 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              MACRO &amp; MICRO FIELD GUARDRAILS
+            </span>
+            <h2 className="font-display text-lg font-bold text-on-surface mt-0.5">
+              현장 투입 시 가장 많이 밟는 MELSEC-Q 핵심 함정 5선
+            </h2>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-rose-50 border border-rose-200 font-mono text-[11px] font-bold text-rose-700">
+            SH-080809 공식 매뉴얼 검증 완료
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          {FIELD_MACRO_MICRO_PITFALLS.map((p) => (
+            <div
+              key={p.id}
+              className="p-4 rounded-2xl bg-surface-container-low/65 border border-outline-variant/40 flex flex-col justify-between gap-2.5"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex px-2 py-0.5 rounded-full bg-[#141923] text-sky-300 font-mono text-[10px] font-bold">
+                  {p.scope}
+                </span>
+                <h3 className="font-bold text-on-surface text-[13px] leading-snug">{p.title}</h3>
+              </div>
+              <div className="space-y-1.5 text-[11.5px] leading-relaxed">
+                <div className="p-2 rounded-xl bg-rose-50/85 border border-rose-200 text-rose-900">
+                  <b>❌ 오해:</b> {p.wrong}
+                </div>
+                <div className="p-2 rounded-xl bg-emerald-50/85 border border-emerald-200 text-emerald-950">
+                  <b>✅ 정석:</b> {p.right}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 1. 현장 6대 그룹 한눈에 보기 */}
       <section className="rounded-3xl bg-white/95 border border-outline-variant/45 p-5 sm:p-6 shadow-glass">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <span className="font-display text-[11px] uppercase tracking-[0.06em] font-bold text-primary flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" />
-              321개 매뉴얼 → 현장 90% 커버 6대 핵심 그룹
+              MELSEC-Q (Q03UDE) 공식 지원 명령어 6대 핵심 그룹
             </span>
             <h2 className="font-display text-lg sm:text-xl font-bold text-on-surface mt-0.5">
               실전 빈출 명령어 6대 그룹 (클릭하여 필터링)
@@ -316,7 +519,7 @@ export function PlcTopCommandsTab() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="명령어 약어, 영문, 현장 용도 검색 (예: BKRST, INCP, FROM, 시프트)..."
+              placeholder="명령어 약어, 영문, 현장 용도 검색 (예: BKRST, BSFL, FF, INCP, U0\\G)..."
               className="w-full bg-white border border-outline-variant/55 focus:border-primary rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm outline-none"
             />
           </div>
@@ -345,7 +548,7 @@ export function PlcTopCommandsTab() {
               <tr className="bg-surface-container-low/60 border-b border-outline-variant/35 text-[11px] font-display font-bold text-on-surface-variant uppercase">
                 <th className="py-3 px-4">명령어 / 그룹</th>
                 <th className="py-3 px-4">영문 풀네임</th>
-                <th className="py-3 px-4">작성 예시</th>
+                <th className="py-3 px-4">MELSEC-Q 작성 예시</th>
                 <th className="py-3 px-4">쉬운 비유</th>
                 <th className="py-3 px-4">현장 실무 주의사항</th>
               </tr>
@@ -385,13 +588,13 @@ export function PlcTopCommandsTab() {
         </div>
       </section>
 
-      {/* 3. GX Works2/3 단축키 + 디바이스 메모리 맵 */}
+      {/* 3. GX Works2 단축키 + 디바이스 메모리 맵 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-5 rounded-3xl bg-white/95 border border-outline-variant/45 shadow-glass overflow-hidden">
           <div className="px-5 py-3.5 border-b border-outline-variant/35 bg-surface-container-low/70 flex items-center gap-2">
             <Keyboard className="w-4 h-4 text-primary" />
             <h3 className="text-sm font-display font-bold text-on-surface">
-              GX Works2 / 3 필수 단축키 치트시트
+              GX Works2 필수 단축키 치트시트
             </h3>
           </div>
           <div className="p-5 space-y-3.5 text-xs">
@@ -421,7 +624,7 @@ export function PlcTopCommandsTab() {
         <section className="lg:col-span-7 rounded-3xl bg-white/95 border border-outline-variant/45 p-5 shadow-glass space-y-3">
           <h3 className="text-sm font-display font-bold text-on-surface flex items-center gap-2">
             <Layers className="w-4 h-4 text-primary" />
-            MELSEC Q-Series 핵심 디바이스 메모리 맵
+            MELSEC Q-Series (Q03UDE) 핵심 디바이스 메모리 맵
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {DEVICE_MAP.map((d) => (
@@ -500,13 +703,13 @@ export function PlcTopCommandsTab() {
 }
 
 // ============================================================================
-// Reference Sub-tab 3: 배선 · 인버터 · 시운전 (통합)
+// Reference Sub-tab 3: 배선 · 인버터 · 현장 시운전 6단계 체크리스트
 // ============================================================================
 export function PlcWiringCommissioningTab() {
   return (
     <div className="space-y-8">
-      <PlcWiringGuide />
       <PlcChecklistTab />
+      <PlcWiringGuide />
     </div>
   );
 }
