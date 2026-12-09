@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, Database, Search, Wrench } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Copy, Database, Film, Search, Wrench } from 'lucide-react';
 import { useSiteUI } from '@/components/SiteUIProvider';
 import {
   ConditionalMediaImage,
@@ -29,9 +30,19 @@ export function RoboticsTeachingTab({ onZoom }: RoboticsTeachingTabProps) {
             브릴스 협동로봇 현장 티칭 &amp; 공정 트러블슈팅 케이스 스터디
           </h3>
         </div>
-        <span className="px-3 py-1 rounded-full bg-white border border-outline-variant/40 font-mono text-[11px] font-bold text-tertiary">
-          {TEACHING_CASE_STUDIES.length} Verified Cases
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/robotics/brils-visit"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#141923] hover:bg-[#2563EB] text-white font-display text-xs font-bold transition"
+          >
+            <Film className="w-3.5 h-3.5 text-sky-300" />
+            송도 본사 견학 6대 실증 영상 보기
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+          <span className="px-3 py-1 rounded-full bg-white border border-outline-variant/40 font-mono text-[11px] font-bold text-tertiary">
+            {TEACHING_CASE_STUDIES.length} Verified Cases
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5">

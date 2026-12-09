@@ -40,21 +40,21 @@ export const BRILS_3D_LAB: PortableLabConfig = {
 export const BRILS_WORKBENCH_LAB: PortableLabConfig = {
   id: 'brils-workbench',
   shortLabel: 'BRILS 워크벤치',
-  badge: 'NEW · BR_STUDIO IDE',
-  status: '기초 2D 5종 · 16 레시피 · 204 API',
-  title: 'BRILS 실전 워크벤치 (기초 2D 랩 · 5단계 빌더 · .jspf)',
-  subtitle: '기초 2D 원리 5종 · 5단계 Lua 빌더 · 실전 16 레시피 · .jspf 린터 · 204 API · 3-Tier 코파일럿',
+  badge: 'UPDATED · BR_STUDIO IDE',
+  status: '기초 2D 5종 · 22 레시피(실증 6) · 204 API',
+  title: 'BRILS 실전 워크벤치 (기초 2D · 22 레시피 · 현장 실증 6종)',
+  subtitle: '기초 2D 원리 5종 · 5단계 Lua 빌더 · 실전 22 레시피(송도 현장 실증 6종 포함) · .jspf 린터 · 204 API',
   description:
-    '실제 브릴스(br-studio.pages.dev) 공식 문법(m · rad · 1-based I/O · .jspf)을 단계별로 체득하는 학습·설계 스튜디오입니다. 기초 2D 원리 5종과 5단계 빈칸 빌더부터 16종 실전 레시피, 실시간 하드웨어 린터, 3D 시뮬레이터 1클릭 자동 변환 전송까지 지원합니다.',
+    '실제 브릴스(br-studio.pages.dev) 공식 문법(m · rad · 1-based I/O · .jspf)을 단계별로 체득하는 학습·설계 스튜디오입니다. 기존 16종에 브릴스 송도 본사 현장 견학 실증 6종(#17~#22: 박스 팔레타이징·AMR·리니어/PLC·외곽 경로·TCP 피벗·아크 용접) 영상과 3단계 셋업 지시서를 통합했습니다.',
   url: '/labs/brils-workbench/index.html',
   highlights: [
-    '기초 2D 랩 5종 (pose_trans·계란판·TCP)',
-    '5단계 빈칸 채우기 Lua 조립 빌더',
-    '실전 16종 레시피 & .jspf/values.json 출력',
-    '공식 204 API 역검색 & 하드웨어 린터',
+    '기초 2D 랩 5종 · 5단계 빈칸 빌더',
+    '실전 22종 레시피 (송도 현장 실증 6종 영상 포함)',
+    '.jspf / values.json 출력 & 실시간 린터',
+    '공식 204 API 역검색 & 3단계 셋업 지시서',
     '▶ 3D 시뮬레이터 1클릭 자동 변환 실행',
   ],
-  techTags: ['BR_Studio .jspf', '204 Official APIs', '5-Step Lua Builder', '3D Bridge Transpiler'],
+  techTags: ['BR_Studio .jspf', '22 Recipes (6 Field)', '204 Official APIs', '3D Bridge Transpiler'],
 };
 
 export const PORTABLE_LABS: PortableLabConfig[] = [BRILS_3D_LAB, BRILS_WORKBENCH_LAB];

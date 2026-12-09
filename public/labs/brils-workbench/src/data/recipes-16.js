@@ -2,13 +2,14 @@
 // Each recipe builds genuine BR_Studio (.jspf + values.json) block trees & variables dynamically from user parameters.
 
 export const RECIPE_GROUPS = [
-  { id: 'ALL', label: '전체 16종' },
+  { id: 'ALL', label: '전체 22종' },
+  { id: 'field_verified', label: '현장 실증 (6)' },
   { id: 'sim3d', label: '3D 시뮬 가능 (8)' },
-  { id: 'real_only', label: '실장비 전용 (8)' },
+  { id: 'real_only', label: '실장비 전용 (14)' },
   { id: 'motion', label: '모션 · 팔레트' },
   { id: 'tending', label: '머신텐딩 (3)' },
   { id: 'io', label: 'PLC · 센서 · 레지스터' },
-  { id: 'advanced', label: '비전 · 힘제어 · 통신' }
+  { id: 'advanced', label: '비전 · 힘제어 · 용접' }
 ];
 
 function mmToM(mm) {
@@ -1488,6 +1489,702 @@ log("UF1_DONE", wk_cnt + 1)`
         ]
       };
     }
+  },
+
+  // ============================================================================
+  // FIELD-VERIFIED RECIPES (#17 ~ #22) — BRILS 송도 본사 현장 실증 공정 (2026-12-09)
+  // ============================================================================
+
+  // 17. 현장 실증 A: 박스 팔레타이징 (비전 보정 · 진공 그리퍼 · 다단 오프셋)
+  {
+    id: 'r17_field_box_palletizing',
+    num: '17',
+    title: '현장 실증 A · 박스 팔레타이징 (진공 흡착 DO/DI · 행/열/단 오프셋)',
+    group: 'motion',
+    fieldVerified: true,
+    fieldBadge: 'BRILS 송도 실증 · 진공 팔레타이징',
+    sim3d: false,
+    difficulty: '현장 실증',
+    tags: ['::MAIN_LOOP::', 'goto', 'movel', 'get_value', '진공 그리퍼'],
+    analogy: '비전으로 비틀어진 박스를 정렬해 진공 빨판으로 흡착 확인(DI1)한 뒤, 2×2×2 팔레트에 층층이 쌓는 물류 표준 셀입니다.',
+    whenToUse: '박스/트레이 물류 팔레타이징에서 진공 흡착 실패(에어 픽업)를 DI1으로 검증하고, 안전 높이 movel로 다단 적재할 때.',
+    pitfall: '진공 흡착 직후 DI1 확인 없이 바로 상승하면 박스가 떨어집니다. ::WAIT_VAC:: 폴링에 sleep(0.05)와 타임아웃(2초)을 반드시 넣으세요.',
+    media: {
+      type: 'video',
+      src: '/media/brils/box_palletizing.mp4',
+      poster: '/media/brils/box_palletizing.jpg',
+      caption: '오버헤드 비전 각도 보정 → 진공 흡착(DO1)/확인(DI1) → 2단 팔레트 적재 (2.2x)',
+      sourceRef: 'BRILS 송도 본사 쇼룸 실증 (2026-12-09)',
+      tags: ['진공 그리퍼 DO1/DI1', '행/열/단 오프셋', '안전 높이 movel']
+    },
+    params: [
+      { key: 'cols', label: '가로 열 (col)', type: 'number', value: 2, min: 1, max: 5, step: 1 },
+      { key: 'rows', label: '세로 행 (row)', type: 'number', value: 2, min: 1, max: 5, step: 1 },
+      { key: 'layers', label: '적재 단수 (layer)', type: 'number', value: 2, min: 1, max: 4, step: 1 },
+      { key: 'pitchXmm', label: '박스 X 간격 (mm)', type: 'number', value: 240, min: 80, max: 450, step: 10 },
+      { key: 'pitchYmm', label: '박스 Y 간격 (mm)', type: 'number', value: 200, min: 80, max: 450, step: 10 },
+      { key: 'layerZmm', label: '박스 높이 Z (mm)', type: 'number', value: 180, min: 60, max: 350, step: 10 },
+      { key: 'aprMm', label: '안전 상승 높이 (mm)', type: 'number', value: 120, min: 50, max: 250, step: 10 }
+    ],
+    build(p) {
+      const total = Number(p.cols) * Number(p.rows) * Number(p.layers);
+      const aprZ = -mmToM(p.aprMm);
+      return {
+        fileName: `17_Field_Box_Pallet_${p.cols}x${p.rows}x${p.layers}.jspf`,
+        repeat: true,
+        localVars: [
+          { name: 'home_box', type: 4, valueInit: '{0.45,0.0,0.42,3.1416,0,3.1416}' },
+          { name: 'p_box_pick', type: 4, valueInit: '{0.42,0.35,0.12,3.1416,0,3.1416}' },
+          { name: 'p_pallet_origin', type: 4, valueInit: '{0.42,-0.32,0.10,3.1416,0,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'pallet_run', type: 0, persistent: false, value: true, valueInit: true, desc: '팔레타이징 자동 운전 허가 플래그' },
+          { name: 'box_cnt', type: 1, persistent: true, value: 0, valueInit: 0, desc: `누적 적재 박스 수 (0 ~ ${total})` },
+          { name: 'pallet_done', type: 0, persistent: true, value: false, valueInit: false, desc: '팔레트 만재 완료 → AMR 호출 연동 플래그' }
+        ],
+        tasks: [
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: 'BRILS 현장 실증 — 진공 그리퍼 다단 박스 팔레타이징', expr: '',
+              val: `-- [17] BRILS 현장 실증: 박스 팔레타이징 (${p.cols}x${p.rows}x${p.layers} = 총 ${total}박스)
+cols   = ${p.cols}
+rows   = ${p.rows}
+layers = ${p.layers}
+total  = cols * rows * layers
+dx     = ${p.pitchXmm} / 1000
+dy     = ${p.pitchYmm} / 1000
+dz     = ${p.layerZmm} / 1000
+apr_z  = ${aprZ}
+
+-- 시작 전 현재 위치에서 수직 안전 상승 후 홈 복귀
+cur_p = get_tcp_pose()
+movel(pose_trans(cur_p, {0, 0, apr_z, 0, 0, 0}), 0.3, 0.3)
+movej_pose2(home_box, 0.5, 0.5)
+
+::MAIN_LOOP::
+if get_value("pallet_run") == false then
+    sleep(0.05)
+    goto MAIN_LOOP
+end
+
+cnt = get_value("box_cnt")
+if cnt >= total then
+    set_value("pallet_done", true)
+    message("팔레트 적재 완료(" .. num2str(total, 0) .. "박스) — AMR 출차 대기")
+    sleep(0.2)
+    goto MAIN_LOOP
+end
+
+-- 1. 행(row) · 열(col) · 단(layer) 오프셋 계산
+c = math.floor(cnt % cols)
+r = math.floor((cnt / cols) % rows)
+l = math.floor(cnt / (cols * rows))
+
+pick_apr   = pose_trans(p_box_pick, {0, 0, apr_z, 0, 0, 0})
+place_pose = pose_trans(p_pallet_origin, {c * dx, r * dy, -(l * dz), 0, 0, 0})
+place_apr  = pose_trans(place_pose, {0, 0, apr_z, 0, 0, 0})
+
+-- 2. 박스 픽업 + 진공 흡착(DO1) & 진공압 확인(DI1)
+movej_pose2(pick_apr, 0.5, 0.5)
+movel(p_box_pick, 0.25, 0.25)
+set_standard_digital_out(1, true)
+t_vac = timer_start()
+
+::WAIT_VAC::
+if get_standard_digital_in(1) == true then
+    goto VAC_OK
+end
+if timer_end(t_vac) > 2.0 then
+    set_standard_digital_out(1, false)
+    movel(pick_apr, 0.3, 0.3)
+    message("진공 흡착 실패(DI1 타임아웃) — 박스 위치 확인!")
+    set_value("pallet_run", false)
+    goto MAIN_LOOP
+end
+sleep(0.05)
+goto WAIT_VAC
+
+::VAC_OK::
+movel(pick_apr, 0.45, 0.45)
+
+-- 3. 안전 높이 이동 -> 다단 적재 -> 진공 해제 & 블로우(DO2)
+movej_pose2(place_apr, 0.5, 0.5)
+movel(place_pose, 0.22, 0.22)
+set_standard_digital_out(1, false)
+set_standard_digital_out(2, true)
+sleep(0.15)
+set_standard_digital_out(2, false)
+movel(place_apr, 0.45, 0.45)
+
+-- 4. 카운터 갱신 및 다음 사이클
+set_value("box_cnt", cnt + 1)
+log("BOX_PLACED", cnt + 1)
+goto MAIN_LOOP`
+            }
+          }
+        ]
+      };
+    }
+  },
+
+  // 18. 현장 실증 B: 협동로봇-AMR 핸드셰이크 (도킹 · 적재 완료 송신 · 출차 인터록)
+  {
+    id: 'r18_field_amr_handshake',
+    num: '18',
+    title: '현장 실증 B · 협동로봇-AMR 핸드셰이크 (도킹 · 리프팅 · 출차 인터록)',
+    group: 'io',
+    fieldVerified: true,
+    fieldBadge: 'BRILS 송도 실증 · AMR 연동',
+    sim3d: false,
+    difficulty: '현장 실증',
+    tags: ['::MAIN_LOOP::', 'goto', 'get_value', 'AMR 인터록', 'DO/DI'],
+    analogy: '팔레트 적재가 끝나면 로봇이 안전 홈으로 물러난 뒤 AMR에 출발 허가(DO2)를 주고, 빈 팔레트가 다시 도킹(DI2)될 때까지 충돌을 막는 물류 신호등입니다.',
+    whenToUse: '협동로봇 팔레타이징 셀 하부에 AMR이 자율 진입·리프팅·출차하는 무인 물류 연계 공정.',
+    pitfall: 'AMR이 팔레트를 들어 올리는 동안 로봇 암이 적재 존에 남아 있으면 대형 충돌이 발생합니다. 반드시 home_amr_safe 복귀 완료 후 출차 허가 DO2를 ON하세요.',
+    media: {
+      type: 'video',
+      src: '/media/brils/amr_handshake.mp4',
+      poster: '/media/brils/amr_handshake.jpg',
+      caption: '1단계 AMR 하부 자율 도킹 → 2단계 적재 완료 송신 → 팔레트 리프팅·90° 회전 출차 (2.3x)',
+      sourceRef: 'BRILS 송도 본사 쇼룸 실증 (2026-12-09)',
+      tags: ['AMR 도킹 인터록', '적재 완료 송신', 'get_value 폴링']
+    },
+    params: [
+      { key: 'dockDi', label: 'AMR 도킹 완료 DI 핀', type: 'number', value: 2, min: 1, max: 16, step: 1 },
+      { key: 'clearDi', label: 'AMR 출차 완료 DI 핀', type: 'number', value: 3, min: 1, max: 16, step: 1 },
+      { key: 'departDo', label: 'AMR 출차 허가 DO 핀', type: 'number', value: 2, min: 1, max: 16, step: 1 },
+      { key: 'timeoutSec', label: 'AMR 응답 타임아웃 (초)', type: 'number', value: 30, min: 5, max: 120, step: 5 }
+    ],
+    build(p) {
+      return {
+        fileName: '18_Field_AMR_Handshake.jspf',
+        repeat: true,
+        localVars: [
+          { name: 'home_amr_safe', type: 4, valueInit: '{0.42,0.0,0.48,3.1416,0,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'pallet_done', type: 0, persistent: true, value: false, valueInit: false, desc: '팔레트 적재 완료 상태 (레시피 #17 연동)' },
+          { name: 'amr_call_req', type: 0, persistent: false, value: false, valueInit: false, desc: 'AMR 호출/출차 요청 내부 상태 플래그' },
+          { name: 'amr_ready', type: 0, persistent: false, value: false, valueInit: false, desc: '신규 빈 팔레트 도킹 완료 상태' },
+          { name: 'box_cnt', type: 1, persistent: true, value: 0, valueInit: 0, desc: '신규 팔레트 투입 시 0으로 초기화되는 박스 카운터' }
+        ],
+        tasks: [
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: 'BRILS 현장 실증 — 협동로봇 ↔ AMR 도킹·리프팅·출차 핸드셰이크', expr: '',
+              val: `-- [18] BRILS 현장 실증: 협동로봇-AMR 핸드셰이크 (타임아웃 ${p.timeoutSec}초)
+amr_timeout = ${p.timeoutSec}
+
+::MAIN_LOOP::
+-- 1. 팔레트 적재 완료(pallet_done) 대기
+if get_value("pallet_done") == false then
+    sleep(0.05)
+    goto MAIN_LOOP
+end
+
+-- 2. AMR 충돌 방지를 위해 협동로봇을 안전 홈(home_amr_safe)으로 완전 후퇴
+movej_pose2(home_amr_safe, 0.5, 0.5)
+set_value("amr_call_req", true)
+set_value("amr_ready", false)
+log("AMR_STATE", "ROBOT_SAFE_HOME")
+
+-- 3. AMR 하부 도킹 완료(DI${p.dockDi}) 대기
+t_amr = timer_start()
+::WAIT_AMR_DOCK::
+if get_standard_digital_in(${p.dockDi}) == true then
+    goto AMR_DOCKED
+end
+if timer_end(t_amr) > amr_timeout then
+    message("AMR 도킹 대기 타임아웃(DI${p.dockDi}) — 관제 상태 확인!")
+    sleep(0.5)
+    goto MAIN_LOOP
+end
+sleep(0.05)
+goto WAIT_AMR_DOCK
+
+::AMR_DOCKED::
+-- 4. 리프팅 및 출차 허가 신호(DO${p.departDo}) ON 송신
+set_standard_digital_out(${p.departDo}, true)
+log("AMR_STATE", "DEPART_PERMIT_ON")
+
+-- 5. AMR 리프팅·회전 출차 완료(DI${p.clearDi}) 인터록 대기
+t_dep = timer_start()
+::WAIT_AMR_DEPART::
+if get_standard_digital_in(${p.clearDi}) == true then
+    goto AMR_CLEARED
+end
+if timer_end(t_dep) > amr_timeout then
+    set_standard_digital_out(${p.departDo}, false)
+    message("AMR 출차 완료 미수신(DI${p.clearDi}) — 경로 장애물 확인!")
+    sleep(0.5)
+    goto MAIN_LOOP
+end
+sleep(0.05)
+goto WAIT_AMR_DEPART
+
+::AMR_CLEARED::
+-- 6. 핸드셰이크 해제 및 다음 빈 팔레트 작업 준비
+set_standard_digital_out(${p.departDo}, false)
+set_value("amr_call_req", false)
+set_value("pallet_done", false)
+set_value("box_cnt", 0)
+set_value("amr_ready", true)
+message("AMR 출차 완료 — 신규 팔레트 대기 전환")
+goto MAIN_LOOP`
+            }
+          }
+        ]
+      };
+    }
+  },
+
+  // 19. 현장 실증 C: 리니어 스테이지 + PLC/HMI 연동 다점 체결 셀
+  {
+    id: 'r19_field_linear_plc_cell',
+    num: '19',
+    title: '현장 실증 C · 리니어 스테이지 & PLC/HMI 통합 다점 체결 셀',
+    group: 'io',
+    fieldVerified: true,
+    fieldBadge: 'BRILS 송도 실증 · PLC·HMI·리니어',
+    sim3d: false,
+    difficulty: '현장 실증',
+    tags: ['::MAIN_LOOP::', 'goto', 'movel', '리니어 축 DI', '토크 OK'],
+    analogy: 'PLC가 리니어 스테이지를 정위치로 밀어 넣고 완료 신호(DI3)를 주면, 로봇이 4포인트 나사를 체결하고 토크 OK(DI4) 확인 후 HMI에 완료(DO4)를 보고하는 통합 셀입니다.',
+    whenToUse: '협동로봇 + 외부 리니어 축 + PLC/HMI가 하나의 제어반에 통합된 체결·조립·검사 스테이션.',
+    pitfall: '리니어 축이 이동 중일 때 로봇이 하강하면 지그가 파손됩니다. 진입 전 DI3(정위치 완료)를 체크하고, 작업 중엔 DO4(완료)를 반드시 OFF로 유지하세요.',
+    media: {
+      type: 'video',
+      src: '/media/brils/linear_plc_cell.mp4',
+      poster: '/media/brils/linear_plc_cell.jpg',
+      caption: 'PLC·HMI·리니어 축 위치완료(DI) 수신 → 다점 체결 실행 → 토크 OK·완료 핸드셰이크 (2.2x)',
+      sourceRef: 'BRILS 송도 본사 쇼룸 실증 (2026-12-09)',
+      tags: ['리니어 축 DI3', '토크 OK DI4', 'PLC/HMI 핸드셰이크']
+    },
+    params: [
+      { key: 'points', label: '체결 포인트 수 (개)', type: 'number', value: 4, min: 2, max: 8, step: 1 },
+      { key: 'pitchXmm', label: '포인트 간격 X (mm)', type: 'number', value: 45, min: 15, max: 120, step: 5 },
+      { key: 'aprMm', label: '체결 어프로치 (mm)', type: 'number', value: 40, min: 15, max: 100, step: 5 },
+      { key: 'torqueSec', label: '토크 타임아웃 (초)', type: 'number', value: 3.0, min: 1.0, max: 10.0, step: 0.5 }
+    ],
+    build(p) {
+      const aprZ = -mmToM(p.aprMm);
+      return {
+        fileName: `19_Field_Linear_PLC_${p.points}pt.jspf`,
+        repeat: true,
+        localVars: [
+          { name: 'home_cell', type: 4, valueInit: '{0.40,0.0,0.34,3.1416,0,3.1416}' },
+          { name: 'p_linear_work', type: 4, valueInit: '{0.36,0.18,0.09,3.1416,0,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'cell_auto_run', type: 0, persistent: false, value: true, valueInit: true, desc: 'HMI 자동 모드 운전 허가 신호' },
+          { name: 'screw_ok_cnt', type: 1, persistent: true, value: 0, valueInit: 0, desc: '누적 정상 체결 수량 (HMI 표시)' },
+          { name: 'torque_ng_flag', type: 0, persistent: false, value: false, valueInit: false, desc: '토크 미달 NG 알람 플래그' }
+        ],
+        tasks: [
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: 'BRILS 현장 실증 — 리니어 스테이지 + PLC/HMI 다점 체결 핸드셰이크', expr: '',
+              val: `-- [19] BRILS 현장 실증: 리니어 스테이지 + PLC/HMI 다점 체결 (${p.points}포인트)
+pt_count = ${p.points}
+dx       = ${p.pitchXmm} / 1000
+apr_z    = ${aprZ}
+tq_limit = ${p.torqueSec}
+
+movej_pose2(home_cell, 0.5, 0.5)
+
+::MAIN_LOOP::
+if get_value("cell_auto_run") == false then
+    sleep(0.05)
+    goto MAIN_LOOP
+end
+
+-- 1. PLC 리니어 스테이지 정위치 완료(DI3) 대기
+set_standard_digital_out(4, false)
+::WAIT_LINEAR_POS::
+if get_standard_digital_in(3) == true then
+    goto RUN_WORK
+end
+sleep(0.05)
+goto WAIT_LINEAR_POS
+
+::RUN_WORK::
+set_value("torque_ng_flag", false)
+
+-- 2. 다점(1 ~ pt_count) 순차 체결 및 토크 OK(DI4) 검증
+for i = 0, pt_count - 1 do
+    target_p = pose_trans(p_linear_work, {i * dx, 0, 0, 0, 0, 0})
+    apr_p    = pose_trans(target_p, {0, 0, apr_z, 0, 0, 0})
+
+    movel(apr_p, 0.45, 0.45)
+    movel(target_p, 0.15, 0.15)
+    set_standard_digital_out(3, true)
+    t_tq = timer_start()
+
+    ::WAIT_TORQUE_OK::
+    if get_standard_digital_in(4) == true then
+        goto TORQUE_PASS
+    end
+    if timer_end(t_tq) > tq_limit then
+        set_standard_digital_out(3, false)
+        movel(apr_p, 0.3, 0.3)
+        movej_pose2(home_cell, 0.4, 0.4)
+        set_value("torque_ng_flag", true)
+        message("체결 토크 NG(DI4 타임아웃) — 포인트 #" .. num2str(i + 1, 0))
+        goto MAIN_LOOP
+    end
+    sleep(0.05)
+    goto WAIT_TORQUE_OK
+
+    ::TORQUE_PASS::
+    set_standard_digital_out(3, false)
+    movel(apr_p, 0.4, 0.4)
+    set_value("screw_ok_cnt", get_value("screw_ok_cnt") + 1)
+end
+
+-- 3. 안전 홈 복귀 후 PLC/HMI 완료 신호(DO4) 펄스 보고
+movej_pose2(home_cell, 0.5, 0.5)
+set_standard_digital_out(4, true)
+sleep(0.4)
+set_standard_digital_out(4, false)
+log("LINEAR_CELL", "CYCLE_DONE")
+goto MAIN_LOOP`
+            }
+          }
+        ]
+      };
+    }
+  },
+
+  // 20. 현장 실증 D: 정밀 사각 외곽 경로 추종 (디스펜싱 · 실링 4코너 연속 movel)
+  {
+    id: 'r20_field_contour_dispensing',
+    num: '20',
+    title: '현장 실증 D · 정밀 사각 외곽 경로 추종 (4코너 연속 movel · 블렌딩)',
+    group: 'motion',
+    fieldVerified: true,
+    fieldBadge: 'BRILS 송도 실증 · 정밀 외곽 경로',
+    sim3d: false,
+    difficulty: '현장 실증',
+    tags: ['::MAIN_LOOP::', 'movel', 'set_blend_ahead', '디스펜싱', '4코너'],
+    analogy: '시편 테두리 4개 모서리를 멈칫거림 없이 일정 속도와 블렌드 반경으로 매끄럽게 따라가는 정밀 도포·실링 루틴입니다.',
+    whenToUse: '배터리 케이스 실링, 본딩·디스펜싱, 가스켓 도포처럼 코너 뭉침 없이 일정 선속도로 외곽선을 따라가야 할 때.',
+    pitfall: '블렌드 반경(rad)을 너무 크게 주면 코너가 둥글게 안쪽으로 파고듭니다. 모서리 직각 유지가 필요하면 rad=0.002~0.005m(2~5mm)로 시작하세요.',
+    media: {
+      type: 'video',
+      src: '/media/brils/contour_dispensing.mp4',
+      poster: '/media/brils/contour_dispensing.jpg',
+      caption: '지그 위 시편 테두리 4코너 연속 movel 보간 · 속도/블렌딩 파라미터 제어 (1.0x 정속)',
+      sourceRef: 'BRILS 송도 본사 쇼룸 실증 (2026-12-09)',
+      tags: ['4코너 연속 movel', '블렌딩 반경(m)', '디스펜싱 DO1']
+    },
+    params: [
+      { key: 'pathSpeed', label: '도포 선속도 (m/s)', type: 'number', value: 0.12, min: 0.03, max: 0.5, step: 0.01 },
+      { key: 'blendMm', label: '코너 블렌드 반경 (mm)', type: 'number', value: 4, min: 0, max: 20, step: 1 },
+      { key: 'aprMm', label: '상단 진입 높이 (mm)', type: 'number', value: 40, min: 15, max: 120, step: 5 },
+      { key: 'blendPct', label: '선행 블렌드 비율 (%)', type: 'number', value: 40, min: 0, max: 100, step: 10 }
+    ],
+    build(p) {
+      const spd = Number(p.pathSpeed);
+      const acc = Number(Math.min(0.6, Math.max(0.2, spd * 2.5)).toFixed(2));
+      const radM = mmToM(p.blendMm);
+      const aprZ = -mmToM(p.aprMm);
+      return {
+        fileName: `20_Field_Contour_Dispense_r${p.blendMm}mm.jspf`,
+        repeat: true,
+        localVars: [
+          { name: 'home_disp', type: 4, valueInit: '{0.40,0.0,0.28,3.1416,0,3.1416}' },
+          { name: 'p_corner_1', type: 4, valueInit: '{0.34,0.04,0.08,3.1416,0,3.1416}' },
+          { name: 'p_corner_2', type: 4, valueInit: '{0.42,0.04,0.08,3.1416,0,3.1416}' },
+          { name: 'p_corner_3', type: 4, valueInit: '{0.42,-0.04,0.08,3.1416,0,3.1416}' },
+          { name: 'p_corner_4', type: 4, valueInit: '{0.34,-0.04,0.08,3.1416,0,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'dispense_start', type: 0, persistent: false, value: true, valueInit: true, desc: '외곽 도포 시작 플래그' },
+          { name: 'dispense_cnt', type: 1, persistent: true, value: 0, valueInit: 0, desc: '완료 도포 사이클 수' }
+        ],
+        tasks: [
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: 'BRILS 현장 실증 — 4코너 연속 movel 정밀 외곽 경로 추종', expr: '',
+              val: `-- [20] BRILS 현장 실증: 사각 외곽 정밀 경로 추종 (속도 ${spd}m/s, 블렌드 ${p.blendMm}mm)
+path_v   = ${spd}
+path_a   = ${acc}
+blend_r  = ${radM}
+apr_z    = ${aprZ}
+
+enable_singularity_control()
+set_blend_ahead(${p.blendPct})
+movej_pose2(home_disp, 0.45, 0.45)
+
+::MAIN_LOOP::
+if get_value("dispense_start") == false then
+    sleep(0.05)
+    goto MAIN_LOOP
+end
+
+-- 1. 코너 1 상단 어프로치 진입 -> 수직 하강
+c1_apr = pose_trans(p_corner_1, {0, 0, apr_z, 0, 0, 0})
+movel(c1_apr, 0.4, 0.4)
+movel(p_corner_1, 0.15, 0.15)
+
+-- 2. 토출 노즐 ON(DO1) + 4개 코너 연속 보간 루프 (1 -> 2 -> 3 -> 4 -> 1)
+set_standard_digital_out(1, true)
+sleep(0.08)
+movel(p_corner_2, path_v, path_a, blend_r)
+movel(p_corner_3, path_v, path_a, blend_r)
+movel(p_corner_4, path_v, path_a, blend_r)
+movel(p_corner_1, path_v, path_a, 0)
+
+-- 3. 토출 차단(DO1 OFF) -> 수직 후퇴 -> 카운트 갱신
+set_standard_digital_out(1, false)
+sleep(0.08)
+movel(c1_apr, 0.35, 0.35)
+set_value("dispense_cnt", get_value("dispense_cnt") + 1)
+log("CONTOUR_DONE", get_value("dispense_cnt"))
+goto MAIN_LOOP`
+            }
+          }
+        ]
+      };
+    }
+  },
+
+  // 21. 현장 실증 E: TCP 정밀도 검증 피벗 (고정 핀 끝점 유지 · Rx/Ry/Rz 회전)
+  {
+    id: 'r21_field_tcp_pivot_check',
+    num: '21',
+    title: '현장 실증 E · TCP ±0.03mm 정밀도 검증 피벗 (Rx/Ry/Rz 자세 회전)',
+    group: 'motion',
+    fieldVerified: true,
+    fieldBadge: 'BRILS 송도 실증 · TCP 캘리브레이션',
+    sim3d: false,
+    difficulty: '현장 실증',
+    tags: ['::MAIN_LOOP::', 'pose_trans', 'deg2rad', 'movel', 'TCP 검증'],
+    analogy: '펜 끝을 기준 핀 꼭짓점에 고정한 채 손목만 사방으로 기울여 TCP 오차가 ±0.03mm 안에 들어오는지 눈으로 검증하는 셋업 테스트입니다.',
+    whenToUse: '용접 토치·디스펜서 니들·그리퍼 교체 직후 TCP 캘리브레이션이 정확한지 현장 시운전 전에 1분 안에 검증할 때.',
+    pitfall: 'TCP 설정값이 틀리면 회전 시 핀 끝점이 원을 그리며 어긋나거나 핀과 충돌합니다. 첫 테스트는 반드시 기울기 10° 이하, 속도 0.1m/s로 시작하세요.',
+    media: {
+      type: 'video',
+      src: '/media/brils/tcp_pivot_check.mp4',
+      poster: '/media/brils/tcp_pivot_check.jpg',
+      caption: '고정 핀 끝점에 TCP 좌표 유지 상태에서 Rx/Ry/Rz 자세 회전 정밀도 검증 (1.2x)',
+      sourceRef: 'BRILS 송도 본사 쇼룸 실증 (2026-12-09)',
+      tags: ['TCP ±0.03mm', 'Rx/Ry/Rz 피벗', 'deg2rad 변환']
+    },
+    params: [
+      { key: 'tiltDeg', label: 'Rx/Ry 기울기 각도 (°)', type: 'number', value: 18, min: 5, max: 35, step: 1 },
+      { key: 'yawDeg', label: 'Rz 스핀 회전 각도 (°)', type: 'number', value: 30, min: 10, max: 90, step: 5 },
+      { key: 'pivotSpeed', label: '피벗 속도 (m/s)', type: 'number', value: 0.12, min: 0.05, max: 0.3, step: 0.01 },
+      { key: 'aprMm', label: '안전 이격 높이 (mm)', type: 'number', value: 60, min: 20, max: 150, step: 10 }
+    ],
+    build(p) {
+      const aprZ = -mmToM(p.aprMm);
+      const spd = Number(p.pivotSpeed);
+      return {
+        fileName: `21_Field_TCP_Pivot_${p.tiltDeg}deg.jspf`,
+        repeat: true,
+        localVars: [
+          { name: 'home_tcp', type: 4, valueInit: '{0.42,0.0,0.34,3.1416,0,3.1416}' },
+          { name: 'p_tcp_pin', type: 4, valueInit: '{0.42,0.0,0.16,3.1416,0,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'tcp_test_run', type: 0, persistent: false, value: true, valueInit: true, desc: 'TCP 피벗 검증 루틴 실행 스위치' },
+          { name: 'tcp_pass_cnt', type: 1, persistent: true, value: 0, valueInit: 0, desc: '검증 루프 완료 횟수' }
+        ],
+        tasks: [
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: 'BRILS 현장 실증 — 고정 핀 기준 TCP Rx/Ry/Rz 피벗 검증', expr: '',
+              val: `-- [21] BRILS 현장 실증: TCP ±0.03mm 정밀도 피벗 검증 (기울기 ±${p.tiltDeg}°, Rz ±${p.yawDeg}°)
+tilt_r = deg2rad(${p.tiltDeg})
+yaw_r  = deg2rad(${p.yawDeg})
+v_piv  = ${spd}
+apr_z  = ${aprZ}
+
+pin_apr = pose_trans(p_tcp_pin, {0, 0, apr_z, 0, 0, 0})
+movej_pose2(home_tcp, 0.4, 0.4)
+movel(pin_apr, 0.25, 0.25)
+movel(p_tcp_pin, 0.1, 0.1)
+
+::MAIN_LOOP::
+if get_value("tcp_test_run") == false then
+    sleep(0.05)
+    goto MAIN_LOOP
+end
+
+-- 1. Rx(+/-) 피치 피벗 (XYZ 0 유지, Tool Rx만 회전)
+p_rx_pos = pose_trans(p_tcp_pin, {0, 0, 0,  tilt_r, 0, 0})
+p_rx_neg = pose_trans(p_tcp_pin, {0, 0, 0, -tilt_r, 0, 0})
+movel(p_rx_pos, v_piv, 0.2)
+movel(p_rx_neg, v_piv, 0.2)
+movel(p_tcp_pin, v_piv, 0.2)
+
+-- 2. Ry(+/-) 롤 피벗 (핀 끝점 고정 상태에서 좌우 경사)
+p_ry_pos = pose_trans(p_tcp_pin, {0, 0, 0, 0,  tilt_r, 0})
+p_ry_neg = pose_trans(p_tcp_pin, {0, 0, 0, 0, -tilt_r, 0})
+movel(p_ry_pos, v_piv, 0.2)
+movel(p_ry_neg, v_piv, 0.2)
+movel(p_tcp_pin, v_piv, 0.2)
+
+-- 3. Rz(+/-) 툴 축 스핀 회전 + 위치 편차 로깅
+p_rz_pos = pose_trans(p_tcp_pin, {0, 0, 0, 0, 0,  yaw_r})
+p_rz_neg = pose_trans(p_tcp_pin, {0, 0, 0, 0, 0, -yaw_r})
+movel(p_rz_pos, v_piv, 0.2)
+movel(p_rz_neg, v_piv, 0.2)
+movel(p_tcp_pin, v_piv, 0.2)
+
+err_m = pose_distance(get_tcp_pose(), p_tcp_pin)
+set_value("tcp_pass_cnt", get_value("tcp_pass_cnt") + 1)
+log("TCP_ERR_M", err_m)
+goto MAIN_LOOP`
+            }
+          }
+        ]
+      };
+    }
+  },
+
+  // 22. 현장 실증 F: 협동로봇 아크 용접 셀 (비전/지그 트리거 · 아크 DO/DI · 위빙 · 에러 복귀)
+  {
+    id: 'r22_field_cobot_welding',
+    num: '22',
+    title: '현장 실증 F · 협동로봇 아크 용접 셀 (토치 DO · 위빙 · 아크 이상 복귀)',
+    group: 'advanced',
+    fieldVerified: true,
+    fieldBadge: 'BRILS 송도 실증 · 아크 용접 셀',
+    sim3d: false,
+    difficulty: '현장 실증',
+    tags: ['::MAIN_LOOP::', 'combine_motion_config', '아크 DO/DI', '마그네틱 지그'],
+    analogy: '마그네틱 지그 고정(DI5)을 확인한 뒤 보호가스를 먼저 불어주고, 아크 점화(DI6)가 확인되면 위빙/직선 용접을 수행하며 이상 시 즉시 아크를 차단하고 후퇴하는 용접 표준입니다.',
+    whenToUse: '협동로봇 MIG/TIG 아크 용접 셀에서 가스 프리플로우·아크 감시·위빙(sine)·에러 안전 복귀를 통합 구현할 때.',
+    pitfall: '아크가 꺼지지 않은 채 상승하면 토치 팁이 모재에 용착됩니다. 정상 종료와 에러 복귀(::WELD_ABORT::) 양쪽 모두 DO6(아크) OFF + 애프터플로우 가스 유지를 넣으세요.',
+    media: {
+      type: 'image',
+      src: '/media/brils/cobot_welding.jpg',
+      caption: 'BRILS 협동로봇 용접 셀 — 토치 + 손목 직접교시 버튼 모듈 + 황색 마그네틱 지그 3점 고정',
+      sourceRef: 'BRILS 송도 본사 쇼룸 실증 (2026-12-09)',
+      tags: ['아크 용접 DO6/DI6', '위빙 combine_motion', '마그네틱 지그']
+    },
+    params: [
+      { key: 'weldSpeed', label: '용접 속도 (m/s)', type: 'number', value: 0.015, min: 0.005, max: 0.06, step: 0.005 },
+      { key: 'weaveAmpMm', label: '위빙 진폭 (mm)', type: 'number', value: 3, min: 1, max: 12, step: 1 },
+      { key: 'weaveHz', label: '위빙 주파수 (Hz)', type: 'number', value: 2.0, min: 0.5, max: 5.0, step: 0.5 },
+      { key: 'preGasSec', label: '프리 가스 시간 (초)', type: 'number', value: 0.4, min: 0.1, max: 2.0, step: 0.1 }
+    ],
+    build(p) {
+      const wSpd = Number(p.weldSpeed);
+      const ampM = mmToM(p.weaveAmpMm);
+      return {
+        fileName: `22_Field_Cobot_Welding_${p.weaveAmpMm}mm.jspf`,
+        repeat: true,
+        localVars: [
+          { name: 'home_weld', type: 4, valueInit: '{0.42,0.0,0.36,3.1416,0,3.1416}' },
+          { name: 'p_weld_start', type: 4, valueInit: '{0.38,0.12,0.11,2.88,0.26,3.1416}' },
+          { name: 'p_weld_end', type: 4, valueInit: '{0.38,-0.12,0.11,2.88,0.26,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'weld_auto_run', type: 0, persistent: false, value: true, valueInit: true, desc: '용접 셀 자동 사이클 운전 허가' },
+          { name: 'weave_enable', type: 0, persistent: true, value: true, valueInit: true, desc: '위빙(Sine) 복합 모션 사용 여부' },
+          { name: 'weld_alarm', type: 0, persistent: false, value: false, valueInit: false, desc: '아크 점화 실패 / 중단 알람 플래그' }
+        ],
+        tasks: [
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: 'BRILS 현장 실증 — 아크 용접 · 위빙 · 이상 복귀 시퀀스', expr: '',
+              val: `-- [22] BRILS 현장 실증: 협동로봇 아크 용접 셀 (속도 ${wSpd}m/s, 위빙 ${p.weaveAmpMm}mm / ${p.weaveHz}Hz)
+weld_v  = ${wSpd}
+pre_gas = ${p.preGasSec}
+apr_z   = -0.08
+
+movej_pose2(home_weld, 0.45, 0.45)
+
+::MAIN_LOOP::
+if get_value("weld_auto_run") == false then
+    sleep(0.05)
+    goto MAIN_LOOP
+end
+
+-- 1. 비전/마그네틱 지그 클램프 준비 신호(DI5) 대기
+::WAIT_JIG_READY::
+if get_standard_digital_in(5) == true then
+    goto START_WELD
+end
+sleep(0.05)
+goto WAIT_JIG_READY
+
+::START_WELD::
+set_value("weld_alarm", false)
+start_apr = pose_trans(p_weld_start, {0, 0, apr_z, 0, 0, 0})
+end_apr   = pose_trans(p_weld_end,   {0, 0, apr_z, 0, 0, 0})
+
+movej_pose2(start_apr, 0.45, 0.45)
+movel(p_weld_start, 0.15, 0.15)
+
+-- 2. 보호가스 프리플로우(DO5) -> 아크 점화(DO6) -> 아크 정상(DI6) 확인
+set_standard_digital_out(5, true)
+sleep(pre_gas)
+set_standard_digital_out(6, true)
+t_arc = timer_start()
+
+::WAIT_ARC_ON::
+if get_standard_digital_in(6) == true then
+    goto ARC_OK
+end
+if timer_end(t_arc) > 2.0 then
+    goto WELD_ABORT
+end
+sleep(0.05)
+goto WAIT_ARC_ON
+
+::ARC_OK::
+-- 3. 위빙(Sine) 옵션 활성화 후 직선 용접 movel 실행
+if get_value("weave_enable") == true then
+    combine_motion_config(1, 0, ${p.weaveHz}, ${ampM}, 0, 0, 0, 0, 0)
+    enable_combined_motion()
+end
+movel(p_weld_end, weld_v, 0.1)
+if get_value("weave_enable") == true then
+    disable_combined_motion()
+end
+
+-- 4. 정상 종료: 아크 OFF -> 크레이터/애프터 가스 -> 안전 상승
+set_standard_digital_out(6, false)
+sleep(0.35)
+set_standard_digital_out(5, false)
+movel(end_apr, 0.35, 0.35)
+movej_pose2(home_weld, 0.45, 0.45)
+log("WELD_STATE", "COMPLETE")
+goto MAIN_LOOP
+
+::WELD_ABORT::
+-- 5. 아크 이상 감지 시 즉시 차단 및 안전 복귀 루틴
+disable_combined_motion()
+set_standard_digital_out(6, false)
+sleep(0.2)
+set_standard_digital_out(5, false)
+movel(start_apr, 0.3, 0.3)
+movej_pose2(home_weld, 0.4, 0.4)
+set_value("weld_alarm", true)
+set_value("weld_auto_run", false)
+message("아크 점화 이상(DI6 미감지) — 와이어·접지 확인 후 재기동!")
+goto MAIN_LOOP`
+            }
+          }
+        ]
+      };
+    }
   }
 ];
 
@@ -1507,5 +2204,11 @@ export const RECIPE_FLOW_MAP = {
   r13_mt_basic_1to1: ['투입 감지(DI3) · 픽업(DI1)', 'Door Open(DI5) · Unchuck(DI8)', '가공기 투입 · Chuck(DI7)', '후퇴 · Door Close(DI6) 가공', '배출 미감지(DI9) · 배출'],
   r14_mt_dual_op10_op20: ['STEP10 투입→OP10(DI5~8)', 'OP10 완료→OP20(DI9~12) 이송', 'STEP30 OP20 취출', '배출 미감지(DI4) 확인', '배출 완료 · STEP10 순환'],
   r15_mt_double_gripper: ['1번 그리퍼 신품 선픽업(DI1)', 'Door Open(DI5) 대기', '2번 완제품 취출(DI11)', '180° 회전 · 1번 신품 투입', '가공 재개 + 2번 배출(DI9)'],
-  r16_pallet_uf1_modulo: ['wk_cnt 단일 카운터 읽기', '몫/나머지 (x,y,z) 분해', 'uf1 전곱(+Z) 좌표 계산', '신품 픽업 → uf1 3단계 적재', 'persistent wk_cnt + 1']
+  r16_pallet_uf1_modulo: ['wk_cnt 단일 카운터 읽기', '몫/나머지 (x,y,z) 분해', 'uf1 전곱(+Z) 좌표 계산', '신품 픽업 → uf1 3단계 적재', 'persistent wk_cnt + 1'],
+  r17_field_box_palletizing: ['안전 상승 · 홈 복귀', '행/열/단 오프셋 계산', '진공 흡착(DO1)·확인(DI1)', '2단 팔레트 수직 적재', '만재 시 AMR 플래그 ON'],
+  r18_field_amr_handshake: ['pallet_done 수신', '로봇 안전 홈 후퇴', 'AMR 도킹 완료(DI2) 대기', '출차 허가(DO2) 송신', '출차 완료(DI3) · 초기화'],
+  r19_field_linear_plc_cell: ['리니어 정위치(DI3) 대기', '포인트별 어프로치·하강', '스크류 체결(DO3)·토크(DI4)', '안전 홈 복귀', 'PLC/HMI 완료(DO4) 보고'],
+  r20_field_contour_dispensing: ['블렌드·특이점 보호 설정', '코너1 진입 · 노즐(DO1) ON', '4코너 연속 movel 보간', '노즐 OFF · 수직 후퇴', '사이클 카운트 갱신'],
+  r21_field_tcp_pivot_check: ['핀 끝점(p_tcp_pin) 진입', 'Rx ±기울기 피벗 검증', 'Ry ±기울기 피벗 검증', 'Rz 스핀 회전 검증', 'pose_distance 오차 로깅'],
+  r22_field_cobot_welding: ['지그 클램프(DI5) 확인', '프리가스(DO5)·아크(DO6) ON', '아크 정상(DI6) 감시', '위빙/직선 movel 용접', '아크 OFF · 이상 시 안전복귀']
 };

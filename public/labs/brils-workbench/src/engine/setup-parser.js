@@ -29,7 +29,24 @@ const POSE_ROLE_HINTS = {
   insert_start: '힘 제어(Force) 접촉 탐색 시작 상단 위치',
   p_start: '원호(movec) 실링 시작점',
   p_via: '원호(movec) 곡선 경유점',
-  p_end: '원호(movec) 실링 종료점'
+  p_end: '원호(movec) 실링 종료점',
+  // BRILS 송도 현장 실증 6종 (#17~#22) 전용 티칭 포인트 힌트
+  home_box: '박스 팔레타이징 안전 대기 홈 위치',
+  p_box_pick: '컨베이어/비전 보정 박스 진공 흡착 기준점',
+  p_pallet_origin: '팔레트 1층 1번(0,0,0) 적재 기준점',
+  home_amr_safe: 'AMR 리프팅·출차 간섭 회피 안전 홈 위치',
+  home_cell: '리니어·PLC 체결 셀 안전 대기 홈 위치',
+  p_linear_work: '리니어 스테이지 지그 1번 체결 기준점',
+  home_disp: '외곽 디스펜싱 안전 대기 홈 위치',
+  p_corner_1: '시편 외곽 1번 코너 (시작/종료점)',
+  p_corner_2: '시편 외곽 2번 코너 (직선 보간)',
+  p_corner_3: '시편 외곽 3번 코너 (직선 보간)',
+  p_corner_4: '시편 외곽 4번 코너 (직선 보간)',
+  home_tcp: 'TCP 검증 전 안전 대기 홈 위치',
+  p_tcp_pin: '고정 핀 끝점 접촉 기준점 (TCP 피벗 중심)',
+  home_weld: '아크 용접 셀 안전 대기 홈 위치',
+  p_weld_start: '용접 비드 시작점 (토치 경사 자세 포함)',
+  p_weld_end: '용접 비드 종료점 (직선/위빙 종착점)'
 };
 
 function inferPoseRole(name, type) {
@@ -44,6 +61,24 @@ function inferPoseRole(name, type) {
 }
 
 function inferDiLabel(pin, fullCode) {
+  const isFieldVac = /WAIT_VAC|진공\s*흡착|p_box_pick/i.test(fullCode);
+  const isFieldAmr = /WAIT_AMR_DOCK|WAIT_AMR_DEPART|home_amr_safe/i.test(fullCode);
+  const isFieldLinear = /WAIT_LINEAR_POS|WAIT_TORQUE_OK|p_linear_work/i.test(fullCode);
+  const isFieldWeld = /WAIT_ARC_ON|WAIT_JIG_READY|p_weld_start/i.test(fullCode);
+  if (isFieldVac && pin === 1) return '진공압 확인 센서 (VAC OK)';
+  if (isFieldAmr) {
+    if (pin === 2) return 'AMR 하부 도킹 완료 센서';
+    if (pin === 3) return 'AMR 안전 출차 이탈 완료';
+  }
+  if (isFieldLinear) {
+    if (pin === 3) return '리니어 스테이지 정위치 완료';
+    if (pin === 4) return '스크류 드라이버 토크 OK';
+  }
+  if (isFieldWeld) {
+    if (pin === 5) return '비전/마그네틱 지그 클램프 준비';
+    if (pin === 6) return '아크 점화 정상 피드백 (ARC OK)';
+  }
+
   const isDual = /op10|op20/i.test(fullCode);
   const isDouble = /더블\s*그리퍼|p_mc_swap|doGrip2|g2_pick|DI11/i.test(fullCode);
   const isTending = isDual || isDouble || /chuck|door\s*open|머신텐딩/i.test(fullCode);
@@ -80,6 +115,26 @@ function inferDiLabel(pin, fullCode) {
 }
 
 function inferDoLabel(pin, fullCode) {
+  const isFieldVac = /WAIT_VAC|진공\s*흡착|p_box_pick/i.test(fullCode);
+  const isFieldAmr = /WAIT_AMR_DOCK|WAIT_AMR_DEPART|home_amr_safe/i.test(fullCode);
+  const isFieldLinear = /WAIT_LINEAR_POS|WAIT_TORQUE_OK|p_linear_work/i.test(fullCode);
+  const isFieldContour = /p_corner_1|dispense_start/i.test(fullCode);
+  const isFieldWeld = /WAIT_ARC_ON|WAIT_JIG_READY|p_weld_start/i.test(fullCode);
+  if (isFieldVac) {
+    if (pin === 1) return '진공 그리퍼 흡착 솔레노이드';
+    if (pin === 2) return '진공 해제 에어 블로우';
+  }
+  if (isFieldAmr && pin === 2) return 'AMR 리프팅·출차 허가 출력';
+  if (isFieldLinear) {
+    if (pin === 3) return '스크류 드라이버 체결 기동';
+    if (pin === 4) return 'PLC/HMI 사이클 완료 보고';
+  }
+  if (isFieldContour && pin === 1) return '디스펜서/실링 토출 밸브';
+  if (isFieldWeld) {
+    if (pin === 5) return '용접 보호가스 퍼지 밸브';
+    if (pin === 6) return '아크 용접 토치 ON/OFF';
+  }
+
   const isTending = /chuck|door|머신텐딩|op10|p_mc_swap/i.test(fullCode);
   if (isTending) {
     const map = {

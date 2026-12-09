@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Activity,
+  ArrowUpRight,
   BookOpen,
   Bot,
   Box,
@@ -12,6 +14,7 @@ import {
   ExternalLink,
   FileCode2,
   FileText,
+  Film,
   Maximize2,
   Play,
   Wrench,
@@ -307,6 +310,14 @@ export default function RoboticsWorkspacePage() {
                   <span>전체화면 워크벤치 실행</span>
                   <Maximize2 className="w-3.5 h-3.5 opacity-85" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenPortableLab(BRILS_WORKBENCH_LAB, '#group=field_verified')}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-display font-bold shadow-sm transition cursor-pointer"
+                >
+                  <Film className="w-3.5 h-3.5" />
+                  <span>현장 실증 6종</span>
+                </button>
                 <a
                   href={BRILS_WORKBENCH_LAB.url}
                   target="_blank"
@@ -320,6 +331,102 @@ export default function RoboticsWorkspacePage() {
             </article>
           </section>
         )}
+
+        {/* Dedicated BRILS Songdo HQ Field Visit Visual Teaser Card (Zero-People Robot Trio) */}
+        <section
+          aria-label="브릴스 송도 본사 현장 견학 아카이브 티저"
+          className="mb-5 rounded-3xl bg-gradient-to-r from-[#141923] via-[#1c2638] to-[#213145] text-white border border-[#2563EB]/40 p-4 sm:p-5 shadow-glass-dark"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB] text-white font-bold">
+                  NEW · 2026.12.09
+                </span>
+                <span className="text-sky-300 font-bold">BRILS SONGDO HQ FIELD ARCHIVE</span>
+                <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-emerald-300 font-semibold">
+                  6대 실증 영상 · Lua #17~#22
+                </span>
+              </div>
+              <h3 className="font-display text-base sm:text-lg font-bold text-white leading-snug">
+                브릴스 송도 본사 현장 견학 — 실물 협동로봇 · AMR · 용접 셀 · 휴머노이드 아카이브
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
+                현장에서 직접 촬영한 박스 팔레타이징·AMR 도킹·리니어 PLC·정밀 경로·TCP 피벗·아크 용접 6대 공정을 BRILS Lua 워크벤치와 1:1 매핑한 전용 리포트입니다.
+              </p>
+              <div className="pt-1 flex flex-wrap items-center gap-2">
+                <Link
+                  href="/robotics/brils-visit"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#141923] hover:bg-[#dce9ff] text-xs font-display font-bold transition shadow-sm"
+                >
+                  <Film className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>현장 아카이브 페이지 열기</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleOpenPortableLab(BRILS_WORKBENCH_LAB, '#group=field_verified')}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 text-xs font-semibold transition cursor-pointer"
+                >
+                  <span>워크벤치 실증 6종 바로 실행</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right: 3 Zero-People Robot Visual Preview Cards (Click -> /robotics/brils-visit) */}
+            <Link
+              href="/robotics/brils-visit"
+              aria-label="브릴스 현장 실증 영상 및 사진 미리보기 — 클릭하여 아카이브 이동"
+              className="group grid grid-cols-3 gap-2.5 shrink-0 w-full lg:w-[360px]"
+            >
+              {/* Preview 1: Live Muted Looping AMR Pallet Lift Clip (Zero People) */}
+              <div className="relative rounded-2xl overflow-hidden bg-[#0b0f18] border border-white/20 group-hover:border-[#60a5fa] transition aspect-[3/4]">
+                <video
+                  src="/media/brils/amr_handshake.mp4"
+                  poster="/media/brils/amr_handshake.jpg"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover object-center block"
+                />
+                <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#2563EB]/90 text-[9.5px] font-mono font-bold text-white">
+                  LIVE
+                </span>
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b0f18]/95 via-[#0b0f18]/60 to-transparent px-2 py-1.5 text-[10px] font-bold text-white truncate">
+                  AMR · 팔레트
+                </span>
+              </div>
+
+              {/* Preview 2: Cobot Welding Cell Photo (Zero People) */}
+              <div className="relative rounded-2xl overflow-hidden bg-[#0b0f18] border border-white/20 group-hover:border-[#60a5fa] transition aspect-[3/4]">
+                <img
+                  src="/media/brils/cobot_welding.jpg"
+                  alt="브릴스 협동로봇 아크 용접 셀"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b0f18]/95 via-[#0b0f18]/60 to-transparent px-2 py-1.5 text-[10px] font-bold text-white truncate">
+                  아크 용접 셀
+                </span>
+              </div>
+
+              {/* Preview 3: Wheeled Humanoid Photo + "+7 더보기" Cue (Zero People) */}
+              <div className="relative rounded-2xl overflow-hidden bg-[#0b0f18] border border-white/20 group-hover:border-[#60a5fa] transition aspect-[3/4]">
+                <img
+                  src="/media/brils/wheeled_humanoid.jpg"
+                  alt="브릴스 휠 기반 양팔 휴머노이드"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#141923]/85 border border-white/20 text-[9.5px] font-mono font-bold text-sky-200">
+                  +7
+                </span>
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b0f18]/95 via-[#0b0f18]/60 to-transparent px-2 py-1.5 text-[10px] font-bold text-white truncate">
+                  휴머노이드
+                </span>
+              </div>
+            </Link>
+          </div>
+        </section>
 
         {/* Contextual Segmented Sub-Tab Bar */}
         {activePillar === 'lab' && (

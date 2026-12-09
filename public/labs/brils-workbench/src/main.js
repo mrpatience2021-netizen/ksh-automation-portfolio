@@ -82,7 +82,7 @@ function mountShell() {
           기초 2D 랩 <span class="tab-num">5</span>
         </button>
         <button class="tab-btn" data-tab="recipes" role="tab">
-          실전 레시피 <span class="tab-num">16</span>
+          실전 레시피 <span class="tab-num">22</span>
         </button>
         <button class="tab-btn" data-tab="workbench" role="tab">
           .jspf 조립 &amp; 린터 <span id="nav-lint-badge" class="pill-count ok">OK</span>
@@ -249,8 +249,37 @@ function wireTopbarEvents() {
 // ---- Boot ----
 mountShell();
 wireTopbarEvents();
+
+function applyIframeHashRoute() {
+  const raw = (window.location.hash || '').replace(/^#/, '');
+  if (!raw) return;
+  const params = new URLSearchParams(raw.includes('=') ? raw : `tab=${raw}`);
+  const recipeId = params.get('recipe');
+  const groupId = params.get('group');
+  const tabId = params.get('tab');
+
+  if (recipeId && RECIPES.some(r => r.id === recipeId)) {
+    const target = RECIPES.find(r => r.id === recipeId);
+    state.selectedRecipeId = target.id;
+    state.recipeGroup = target.fieldVerified ? 'field_verified' : (groupId || 'ALL');
+    actions.loadProjectIntoWorkbench(target.build(state.recipeParams[target.id]), false);
+    actions.switchTab('recipes');
+    return;
+  }
+  if (groupId) {
+    state.recipeGroup = groupId;
+    actions.switchTab('recipes');
+    return;
+  }
+  if (tabId && ['visual-lab', 'recipes', 'workbench', 'apis', 'copilot'].includes(tabId)) {
+    actions.switchTab(tabId);
+  }
+}
+
 const initialRecipe = RECIPES.find(r => r.id === state.selectedRecipeId) || RECIPES[0];
 actions.loadProjectIntoWorkbench(initialRecipe.build(state.recipeParams[initialRecipe.id]), false);
 state.cpResult = BRILS_COPILOT.getOfflineDemo(state.cpLastPrompt, BRILS_ENGINE);
 updateTopEnginePill();
 renderActiveTab();
+applyIframeHashRoute();
+window.addEventListener('hashchange', applyIframeHashRoute);
