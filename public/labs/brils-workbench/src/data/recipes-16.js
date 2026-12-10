@@ -4,8 +4,8 @@
 export const RECIPE_GROUPS = [
   { id: 'ALL', label: '전체 22종' },
   { id: 'field_verified', label: '현장 실증 (6)' },
-  { id: 'sim3d', label: '3D 시뮬 가능 (8)' },
-  { id: 'real_only', label: '실장비 전용 (14)' },
+  { id: 'sim3d', label: '3D 시뮬 가능 (7)' },
+  { id: 'real_only', label: '실장비 전용 (15)' },
   { id: 'motion', label: '모션 · 팔레트' },
   { id: 'tending', label: '머신텐딩 (3)' },
   { id: 'io', label: 'PLC · 센서 · 레지스터' },
@@ -882,57 +882,109 @@ tcp_move({0, 0, -0.05, 0, 0, 0}, 0.2, 0.2, 0, "default", true)`
   {
     id: 'r11_modbus_rs485_gripper',
     num: '11',
-    title: 'Modbus TCP / 손목 RS-485 전동 그리퍼 제어',
+    title: 'Modbus TCP OnRobot RG2 그리퍼 연동 (LAN2 분리 · 2단 Script · 단순 Pick & Place)',
     group: 'advanced',
-    sim3d: true,
-    difficulty: '중급',
-    tags: ['modbus_read', 'modbus_write', 'tool_write_raw_data_485', 'int16_to_byte_list'],
-    analogy: '단순 열기/닫기 스위치가 아니라 "폭 32mm, 힘 40%로 잡아라"처럼 숫자로 명령을 내려 정밀하게 쥐는 스마트 그리퍼 제어입니다.',
-    whenToUse: '로보티크(Robotiq)·DH-Robotics 등 RS-485 손목 전동 그리퍼나 Modbus TCP 지원 PLC/인버터를 제어할 때.',
-    pitfall: 'Modbus 신호 이름("grip_cmd")은 컨트롤러 설정에 먼저 등록되어 있어야 하며, RS-485 바이트 리스트는 제조사 CRC/헤더 규격을 확인하세요.',
+    sim3d: false,
+    difficulty: '실전',
+    tags: ['modbus_write', 'modbus_read', 'Slave ID 65', 'RG2', 'sleep(ms)'],
+    analogy: '로봇 LAN2(192.168.1.15)와 OnRobot Compute Box(192.168.1.1, Slave ID 65)를 Modbus/TCP로 묶어 1번 블록에 열기/닫기 함수를 선언하고, 2번 블록에서 컨베이어 정위치 단순 Pick & Place를 실행하는 구조입니다.',
+    whenToUse: '컨베이어로 정위치에 도착한 워크피스를 OnRobot RG2 전동 그리퍼(Holding 4x, Force/Width/CMD)로 집어 지정 위치에 옮길 때 (pose_trans 오프셋 없이 직접 티칭점 5개 활용).',
+    pitfall: '① 로봇 LAN2와 Compute Box 끝자리를 모두 .1로 주면 IP 충돌로 먹통! ② 실물 BRILS 제어기에서 sleep(2000)은 2초(ms 단위)이며 Z 0.05 = 5cm입니다. ③ 참고: 마그네틱 그리퍼(MG10) 교체 시 주소 0=CMD, 1=FORCE, 256=Status로 RG2(0=FORCE, 1=WIDTH, 2=CMD, 267/268)와 주소가 바뀝니다.',
     params: [
-      { key: 'sigCmd', label: 'Modbus 쓰기 신호명', type: 'text', value: 'grip_pos_cmd' },
-      { key: 'sigFb', label: 'Modbus 피드백 신호명', type: 'text', value: 'grip_status' },
-      { key: 'targetPos', label: '목표 그리퍼 폭 값 (0~1000)', type: 'number', value: 450, min: 0, max: 1000, step: 50 }
+      { key: 'forceVal', label: 'RG2 파지력 (RG2_FORCE)', type: 'number', value: 100, min: 10, max: 400, step: 10 },
+      { key: 'openWidth', label: '열기 폭 (RG2_WIDTH)', type: 'number', value: 800, min: 100, max: 1100, step: 50 },
+      { key: 'closeWidth', label: '닫기 폭 (RG2_WIDTH)', type: 'number', value: 20, min: 0, max: 600, step: 10 },
+      { key: 'dwellMs', label: '그리퍼 동작 대기 (ms)', type: 'number', value: 2000, min: 300, max: 4000, step: 100 }
     ],
     build(p) {
       return {
-        fileName: '11_Modbus_RS485_Gripper.jspf',
+        fileName: '11_OnRobot_RG2_Modbus_PickPlace.jspf',
         repeat: false,
-        localVars: [],
-        globalVars: [],
+        localVars: [
+          { name: 'home', type: 4, valueInit: '{0.45,0.0,0.32,3.1416,0,3.1416}' },
+          { name: 'target_apr', type: 4, valueInit: '{0.38,0.20,0.13,3.1416,0,3.1416}' },
+          { name: 'target', type: 4, valueInit: '{0.38,0.20,0.08,3.1416,0,3.1416}' },
+          { name: 'place_apr', type: 4, valueInit: '{0.38,-0.20,0.13,3.1416,0,3.1416}' },
+          { name: 'place', type: 4, valueInit: '{0.38,-0.20,0.08,3.1416,0,3.1416}' }
+        ],
+        globalVars: [
+          { name: 'start', type: 0, persistent: false, value: true, valueInit: true, desc: '운전 시작 신호 (Boolean)' },
+          { name: 'pickpart_s', type: 0, persistent: false, value: true, valueInit: true, desc: '컨베이어 정위치 제품 감지 센서' },
+          { name: 'pick_s', type: 0, persistent: false, value: true, valueInit: true, desc: '그리퍼 파지 완료 확인 플래그' },
+          { name: 'placepart_s', type: 0, persistent: false, value: true, valueInit: true, desc: '적재 위치 안착 확인 플래그' }
+        ],
         tasks: [
-          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0,0,0,0,0,0], name: '' }, v: 30 } },
+          { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } },
           {
             tag: 'Script', disabled: false,
             params: {
-              type: 'block', comment: '사용자 함수로 Modbus 전동 그리퍼 래핑 제어', expr: '',
-              val: `-- [11] Modbus 전동 그리퍼 제어 (사용자 함수 정의 -> BR_Studio 'Custom' API 자동 등록!)
-function grip_move(pos_val, timeout_sec)
-    modbus_write("${p.sigCmd}", pos_val)
-    t = timer_start()
-    while timer_end(t) < timeout_sec do
-        st = modbus_read("${p.sigFb}")
-        -- 예: status == 2 (물체 파지 감지) 또는 3 (목표 위치 도달)
-        if st == 2 or st == 3 then
-            return true
-        end
-        sleep(0.05)
-    end
-    return false
+              type: 'block', comment: '1번 Script: OnRobot RG2 함수 선언 (Modbus/TCP · Slave ID 65)', expr: '',
+              val: `-- [11-1] OnRobot RG2 함수 선언부 (Compute Box: 192.168.1.1 / Slave ID 65 / Holding 4x)
+-- 사전 설정: BRILS 중앙관리(:7200) LAN1=192.168.3.20, LAN2=192.168.1.15(충돌 방지)
+-- 레지스터 맵(RG2): 0=RG2_FORCE, 1=RG2_WIDTH, 2=RG2_CMD, 267=RG2_CUR_WIDTH, 268=RG2_STATUS
+-- (참고 비교) OnRobot MG10 마그네틱 교체 시: 0=MG10_CMD, 1=MG10_FORCE, 256=Status
+
+function grip_open()
+    modbus_write("RG2_FORCE", ${p.forceVal})
+    modbus_write("RG2_WIDTH", ${p.openWidth})
+    modbus_write("RG2_CMD", 1)
 end
 
--- [실행 예시] 목표 폭 ${p.targetPos}으로 파지 시도 (최대 3초 대기)
-ok = grip_move(${p.targetPos}, 3.0)
-if ok then
-    log("GRIP_OK", modbus_read("${p.sigFb}"))
+function grip_close()
+    modbus_write("RG2_FORCE", ${p.forceVal})
+    modbus_write("RG2_WIDTH", ${p.closeWidth})
+    modbus_write("RG2_CMD", 1)
+end`
+            }
+          },
+          {
+            tag: 'Script', disabled: false,
+            params: {
+              type: 'block', comment: '2번 Script: 컨베이어 정위치 단순 Pick & Place 호출부 (sleep ms 기준)', expr: '',
+              val: `-- [11-2] 단순 컨베이어 정위치 Pick & Place (실물 BRILS: sleep 단위 = ms, Z 0.05 = 5cm)
+::home::
+movel(home, 0.6, 0.6)
+grip_open()
+sleep(${p.dwellMs})
+
+if get_value("start") == true then
+    goto WAIT
+end
+goto home
+
+::WAIT::
+-- 시작 신호 + 컨베이어 정위치 제품 감지 센서가 둘 다 true일 때만 픽업 진행
+if get_value("start") == true and get_value("pickpart_s") == true then
+    goto PICK
 else
-    message("[ALARM] 전동 그리퍼 파지 실패/타임아웃!")
+    sleep(100)
+    goto WAIT
 end
 
--- (참고) 손목 RS-485 Raw 패킷 전송 예시:
--- bytes = int16_to_byte_list(${p.targetPos})
--- tool_write_raw_data_485(bytes)`
+::PICK::
+movel(target_apr, 0.2, 0.2)
+movel(target, 0.2, 0.2)
+grip_close()
+sleep(${p.dwellMs})
+log("RG2_CUR_WIDTH", modbus_read("RG2_CUR_WIDTH"))
+log("RG2_STATUS", modbus_read("RG2_STATUS"))
+movel(target_apr, 0.2, 0.2)
+
+-- 파지 확인 후 적재 이동 (미감지 시 그리퍼 열고 홈 복귀)
+if get_value("pick_s") == true then
+    movel(place_apr, 0.2, 0.2)
+    movel(place, 0.2, 0.2)
+    grip_open()
+    sleep(${p.dwellMs})
+    movel(place_apr, 0.2, 0.2)
+    if get_value("placepart_s") == true then
+        goto home
+    end
+else
+    grip_open()
+end
+
+goto home`
             }
           }
         ]
@@ -2199,7 +2251,7 @@ export const RECIPE_FLOW_MAP = {
   r08_obstacle_blend_singularity: ['특이점 제어 ON', '픽업 완료', '경유점 P_MID 블렌드 우회', '수직 적재', '홈 복귀'],
   r09_vision_socket_tcp: ['TCP 소켓 연결', 'TRIG 전송 · 문자열 수신', 'str_split · 단위 변환', '오차 범위 클램프', '보정 픽업'],
   r10_force_control_assembly: ['시작점 이동', 'fc_config 축·힘 설정', 'fc_start 접촉 대기', 'fc_stop 즉시 해제', '안전 후퇴'],
-  r11_modbus_rs485_gripper: ['사용자 함수 정의', 'Modbus 목표폭 쓰기', '상태 피드백 폴링', '파지 확인 / 알람', 'RS-485 패킷 확장'],
+  r11_modbus_rs485_gripper: ['LAN2(1.15)↔Compute Box(1.1) 연결', '1번 Script: RG2 함수 선언', '2번 Script: ::WAIT:: 감지 대기', '정위치 픽업 · RG2_CUR_WIDTH 확인', '적재 · 홈 복귀 순환'],
   r12_arc_spiral_safety: ['충돌 레벨·속도 설정', '시작점 진입', '노즐 ON · movec 원호 도포', '노즐 OFF · 상승', '충돌 상태 검증'],
   r13_mt_basic_1to1: ['투입 감지(DI3) · 픽업(DI1)', 'Door Open(DI5) · Unchuck(DI8)', '가공기 투입 · Chuck(DI7)', '후퇴 · Door Close(DI6) 가공', '배출 미감지(DI9) · 배출'],
   r14_mt_dual_op10_op20: ['STEP10 투입→OP10(DI5~8)', 'OP10 완료→OP20(DI9~12) 이송', 'STEP30 OP20 취출', '배출 미감지(DI4) 확인', '배출 완료 · STEP10 순환'],

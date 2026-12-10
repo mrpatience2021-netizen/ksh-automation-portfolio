@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import {
   COMMISSIONING_STEPS,
+  MODBUS_DIAG_STEPS,
+  MODBUS_TCP_NETWORK_PLAN,
   PLC_GOLDEN_RULES,
   Q03UDE_LED_SPECS,
 } from '@/data/plcData';
@@ -578,6 +580,54 @@ export function PlcChecklistTab() {
           <div className="p-3 rounded-xl bg-surface-container-low/70 border border-outline-variant/35">
             <b className="text-on-surface block mb-1">3. PLC 메모리 1:1 매칭</b>
             도형/버튼 속성에 <code className="font-mono text-primary font-bold">M20, D100, D200</code> 주소만 연결하면 실시간 연동 완료.
+          </div>
+        </div>
+      </section>
+
+      {/* 4. 산업용 통신 (Modbus TCP) · PLC-로봇-PC 동일망 IP 설계 & 3단계 진단 */}
+      <section className="rounded-3xl bg-surface-container-lowest/95 border border-outline-variant/40 shadow-glass overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-outline-variant/35 bg-[#dce9ff]/70 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Plug className="w-4 h-4 text-[#004ac6]" />
+            <h2 className="text-sm font-display font-semibold text-on-surface">
+              산업용 통신(Modbus TCP · Port 502) — PLC · 로봇 · PC IP 설계 &amp; 3단계 진단
+            </h2>
+          </div>
+          <span className="font-mono text-[10.5px] font-bold text-[#004ac6]">255.255.255.0 · Slave ID 65</span>
+        </div>
+        <div className="p-5 space-y-4 text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-outline-variant/35 text-[11px] text-on-surface-variant">
+                  <th className="py-2 px-2.5">장비명</th>
+                  <th className="py-2 px-2.5">할당 IP 예시</th>
+                  <th className="py-2 px-2.5">서브넷</th>
+                  <th className="py-2 px-2.5">통신 역할</th>
+                  <th className="py-2 px-2.5">운영 비고</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant/20">
+                {MODBUS_TCP_NETWORK_PLAN.map((row) => (
+                  <tr key={row.device}>
+                    <td className="py-2 px-2.5 font-bold text-on-surface whitespace-nowrap">{row.device}</td>
+                    <td className="py-2 px-2.5 font-mono text-primary font-semibold whitespace-nowrap">{row.ip}</td>
+                    <td className="py-2 px-2.5 font-mono text-on-surface-variant whitespace-nowrap">{row.mask}</td>
+                    <td className="py-2 px-2.5 font-semibold text-on-surface">{row.role}</td>
+                    <td className="py-2 px-2.5 text-on-surface-variant">{row.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {MODBUS_DIAG_STEPS.map(([title, desc]) => (
+              <div key={title} className="p-3 rounded-xl bg-surface-container-low/70 border border-outline-variant/35">
+                <b className="text-on-surface block mb-1">{title}</b>
+                <p className="text-on-surface-variant leading-relaxed">{desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

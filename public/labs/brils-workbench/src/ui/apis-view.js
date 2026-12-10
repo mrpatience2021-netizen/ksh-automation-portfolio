@@ -15,7 +15,7 @@ export function renderApisView(rootEl, state, actions) {
       <div class="api-mode-pills">
         <button id="btn-toggle-core12" class="pill-toggle ${state.apiCore12Only ? 'active' : ''}">핵심 12개만</button>
         <button id="btn-toggle-sim3d-api" class="pill-toggle ${state.apiSim3dOnly ? 'active' : ''}">3D 호환만</button>
-        <button id="btn-toggle-io-dict" class="pill-toggle ${state.ioDictMode ? 'active' : ''}">DUCO I/O · CIO 코드표</button>
+        <button id="btn-toggle-io-dict" class="pill-toggle ${state.ioDictMode ? 'active' : ''}">I/O · Modbus · CIO 사전</button>
       </div>
     </div>
 
@@ -225,7 +225,58 @@ function renderIoDictionary(el) {
       </table>
     </div>
 
-    <div class="cio-grid">
+    <div style="margin-top:22px;">
+      <h2 style="font-size:17px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px;">산업용 Modbus/TCP · BRILS LAN1/LAN2 망 분리 &amp; OnRobot 레지스터 맵</h2>
+      <p style="font-size:13px;color:var(--fg-secondary);margin-bottom:12px;">
+        실물 BRILS 중앙관리(<code>:7200</code>)·티칭UI(<code>:7000</code>)와 OnRobot Compute Box(<code>192.168.1.1</code>, <strong>Slave ID 65</strong>, 4x 홀딩 레지스터) 연동 기준입니다.
+      </p>
+      <table class="io-table" style="margin-bottom:14px;">
+        <thead><tr><th>설정 항목</th><th>비유</th><th>셋팅 표준</th><th>현장 적용 예시 (BRILS · MELSEC)</th></tr></thead>
+        <tbody>
+          ${(IO_REFERENCE.modbusStandards || []).map(r => `
+            <tr>
+              <td><strong style="color:var(--accent);">${escapeHtml(r.item)}</strong></td>
+              <td>${escapeHtml(r.analogy)}</td>
+              <td>${escapeHtml(r.standard)}</td>
+              <td><code>${escapeHtml(r.example)}</code></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <table class="io-table" style="margin-bottom:14px;">
+        <thead><tr><th>BRILS 포트</th><th>방식</th><th>할당 IP</th><th>넷마스크</th><th>용도 및 IP 충돌 방지 원리</th></tr></thead>
+        <tbody>
+          ${(IO_REFERENCE.brilsLanSplit || []).map(r => `
+            <tr>
+              <td><strong style="color:var(--emerald);">${escapeHtml(r.port)}</strong></td>
+              <td>${escapeHtml(r.mode)}</td>
+              <td><code>${escapeHtml(r.ip)}</code></td>
+              <td><code>${escapeHtml(r.mask)}</code></td>
+              <td>${escapeHtml(r.role)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <h3 style="font-size:14px;font-weight:700;margin:10px 0 6px;">OnRobot Compute Box 레지스터 비교표 (Slave ID: 65 · Holding 4x)</h3>
+      <table class="io-table">
+        <thead><tr><th>등록 이름 (RG2 기준)</th><th>주소</th><th>방향</th><th>집게형 RG2 (직접 실습)</th><th>마그네틱 MG10 (참고 비교)</th></tr></thead>
+        <tbody>
+          ${(IO_REFERENCE.onrobotRegs || []).map(r => `
+            <tr>
+              <td><code>${escapeHtml(r.name)}</code></td>
+              <td><strong>${escapeHtml(r.addr)}</strong></td>
+              <td>${escapeHtml(r.dir)}</td>
+              <td>${escapeHtml(r.rg2)}</td>
+              <td style="color:var(--fg-secondary);">${escapeHtml(r.mg10)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cio-grid" style="margin-top:20px;">
       <div class="cio-card">
         <h3>CIO INPUT 기능 코드 (14종 · 1~8번 포트 할당)</h3>
         <div class="cio-chips">

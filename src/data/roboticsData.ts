@@ -72,7 +72,7 @@ export interface TeachingCaseStudy {
 export interface RobotAlarmEntry {
   id: string;
   code: string;
-  category: '기구학 · 특이점' | '안전 · I/O' | 'ROS 2 · Rosbag2' | '그리퍼 · TCP';
+  category: '기구학 · 특이점' | '안전 · I/O' | 'Modbus · 네트워크' | 'ROS 2 · Rosbag2' | '그리퍼 · TCP';
   symptom: string;
   cause: string;
   action: string;
@@ -323,6 +323,23 @@ export const ROBOTICS_CONCEPT_CARDS: RoboticsConceptCard[] = [
     // image: '/images/ref/robotics-fsm-5step.jpg',
     imageCaption: '5단계 협동로봇 Pick & Place 상태전이도(FSM)',
   },
+  {
+    id: 'rc-modbus-ip',
+    stepNo: '05',
+    badge: 'INDUSTRIAL NETWORK · MODBUS TCP',
+    title: '산업용 통신(Modbus TCP) · IP 망 분리(LAN1/LAN2) & OnRobot 레지스터 기준',
+    analogyTitle: '쉬운 비유: 아파트 동·호수(IP)와 출입문 번호(Port 502)',
+    analogy:
+      '192.168.1.10에서 앞 3자리(192.168.1)는 같은 아파트 단지(서브넷 대역), 마지막 10은 세대 고유 호수입니다. 같은 단지 안에서 호수가 겹치면(.1 ↔ .1) 즉시 충돌해 통신이 먹통이 됩니다.',
+    points: [
+      'Modbus TCP 4대 셋팅 기준: ① 대역 동일·호수 고유 IP, ② 서브넷 255.255.255.0, ③ 표준 포트 502, ④ 지시(Client/Master) ↔ 수신(Server/Slave) 대칭 및 Slave ID(OnRobot=65) 일치.',
+      'BRILS 유선 망 분리(:7200): LAN1=192.168.3.20(PC 접속·Modbus 서버 502), LAN2=192.168.1.15(OnRobot Compute Box 192.168.1.1 직결 전용 — 끝자리 충돌 방지).',
+      'OnRobot Holding 4x 레지스터(Slave 65): 직접 실습한 RG2(0=FORCE, 1=WIDTH, 2=CMD, 267=CUR_WIDTH, 268=STATUS) vs 참고 비교 MG10 마그네틱(0=CMD, 1=FORCE, 256=Status) 주소 혼동 주의.',
+      '3단계 현장 통신 진단: ① ping 응답(TTL) 및 케이블/방화벽 점검 → ② Client/Server 역할 대칭 확인 → ③ 0-based vs 1-based 레지스터 주소 ±1 오프셋 보정.',
+    ],
+    takeaway: '실물 BRILS 제어기 검증 확인: sleep(2000)=정확히 2초(ms 단위), Z 0.05=5cm(m 단위). 통신 먹통 시 대역·호수 충돌·Slave ID 65부터 순서대로 점검.',
+    tags: ['Modbus TCP 502', 'LAN1/LAN2 분리', 'Slave ID 65', 'RG2 vs MG10(참고)'],
+  },
 ];
 
 export const ROBOTICS_QUICK_NOTES: RoboticsQuickNote[] = [
@@ -361,6 +378,15 @@ export const ROBOTICS_QUICK_NOTES: RoboticsQuickNote[] = [
       '그리퍼 끝단 오프셋(Z 길이)과 페이로드(kg)가 부정확하면 자세 회전(Rx/Ry/Rz) 시 끝단이 틀어지고 충돌 알람이 오작동합니다.',
     takeaway: '툴 교체 후 4점 티칭으로 TCP 오차 ±0.2mm 이내 검증 및 그리퍼+워크피스 총 중량 입력.',
     updatedAt: '2026.11',
+  },
+  {
+    id: 'rn-modbus',
+    category: 'PLC 연동·안전',
+    title: 'BRILS 실물 단위(sleep ms · Z m) & OnRobot RG2/MG10 주소 주의',
+    summary:
+      '실물 BRILS 제어기에서 sleep(2000)은 정확히 2초(ms 단위), Z 0.05는 5cm(m 단위)로 동작합니다. OnRobot Compute Box(Slave 65)는 RG2(2=CMD)와 마그네틱 MG10(0=CMD, 참고)의 주소가 다릅니다.',
+    takeaway: 'LAN2(.1.15)와 Compute Box(.1.1) 끝자리 분리 + Force/Width 먼저 기록 후 CMD=1 실행 순서 준수.',
+    updatedAt: '2026.12',
   },
 ];
 
@@ -445,6 +471,21 @@ export const ROS2_CLI_CHEATSHEET: CliCheatItem[] = [
 // PILLAR 3: FIELD LOG — 브릴스 티칭 케이스 스터디 & Rosbag2/알람 로그
 // ============================================================================
 export const TEACHING_CASE_STUDIES: TeachingCaseStudy[] = [
+  {
+    id: 'tc-onrobot-modbus-rg2',
+    date: '2026.12',
+    status: '실물 실습 검증',
+    category: 'Modbus TCP · OnRobot RG2',
+    title: 'BRILS + OnRobot Compute Box Modbus/TCP 망 분리 및 RG2 2단 Lua 스크립트 연동',
+    symptom:
+      '로봇 제어기 기본 망(192.168.3.20)과 OnRobot Compute Box(192.168.1.1)의 네트워크 대역이 다르고, 동일 대역 설정 시 끝자리(.1)가 겹치면 Modbus/TCP 세션이 끊기며 그리퍼 명령 무반응 발생.',
+    rootCause:
+      '① 엔지니어링 PC 망(3.x)과 그리퍼 전용 망(1.x) 미분리, ② 로봇 LAN2 IP와 Compute Box 끝자리 충돌 위험, ③ Holding Register(4x) Slave ID 65 및 RG2(0=FORCE, 1=WIDTH, 2=CMD) 실행 순서 미준수.',
+    solution:
+      'BRILS 중앙관리(:7200)에서 LAN1(192.168.3.20)·LAN2(192.168.1.15) 고정 IP 분리 후 티칭 UI(:7000)에 장치 192.168.1.1(Slave ID 65) 등록. Script 1(grip_open/grip_close 선언) → Script 2(컨베이어 정위치 단순 Pick & Place 호출, sleep ms 기준) 2단 Lua 구조로 검증 완료. (참고: 마그네틱 MG10 교체 시 0=CMD, 1=FORCE, 256=Status로 주소 변경 주의)',
+    resultMetric: 'Modbus/TCP 무중단 연동 · 단순 Pick & Place 100% 동작 확인',
+    tags: ['LAN1/LAN2 분리', 'Modbus TCP 502', 'Slave ID 65', 'OnRobot RG2', '2단 Script'],
+  },
   {
     id: 'tc-singularity-80mm',
     date: '2026.11',
@@ -555,5 +596,50 @@ export const ROBOT_ALARM_DB: RobotAlarmEntry[] = [
     cause: 'robot_state_publisher 미실행, Static TF 누락, 또는 WSL2/네트워크 간 시스템 시계 불일치',
     action: 'ros2 run tf2_tools view_frames로 끊어진 부모-자식 링크 확인 후 런치 순서 보정',
     prevention: 'Rosbag2 재생 시 --clock 옵션 및 use_sim_time:=true 파라미터 통일',
+  },
+  {
+    id: 'al-6',
+    code: 'MOD-SUBNET',
+    category: 'Modbus · 네트워크',
+    symptom: 'BRILS ↔ OnRobot Compute Box 연결 불가 / Ping 무응답(요청 시간 만료)',
+    cause: '로봇 LAN1(192.168.3.x)과 그리퍼(192.168.1.1)의 네트워크 대역 불일치 또는 LAN 케이블/방화벽 차단',
+    action: 'BRILS 중앙관리(:7200)에서 LAN2를 192.168.1.15 / 255.255.255.0 고정 IP로 분리 후 ping 192.168.1.1 응답 확인',
+    prevention: '엔지니어링 PC 접속용(LAN1)과 주변 장치 통신용(LAN2) 네트워크 대역 분리 표준화',
+  },
+  {
+    id: 'al-7',
+    code: 'MOD-IP-COL',
+    category: 'Modbus · 네트워크',
+    symptom: '통신이 간헐적으로 끊기거나 modbus_write 명령이 먹통이 됨',
+    cause: '로봇 LAN2와 그리퍼(Compute Box) 끝자리 IP를 동일하게(.1) 부여해 IP 호수 충돌 발생',
+    action: '로봇 LAN2 IP를 192.168.1.15 등 겹치지 않는 고유 호수로 변경 후 재연결 테스트',
+    prevention: '현장 IP 할당표 작성(로봇 .10/.15, PLC .20, PC .11, 그리퍼 .1/.30)으로 중복 사전 차단',
+  },
+  {
+    id: 'al-8',
+    code: 'MOD-SLAVE-ID',
+    category: 'Modbus · 네트워크',
+    symptom: 'Modbus TCP 포트 502 세션은 연결되나 그리퍼 무반응 (Timeout)',
+    cause: '클라이언트/서버 역할 비대칭 또는 Modbus 장치 Slave ID(국번) 불일치',
+    action: 'BRILS 티칭 UI(:7000) Modbus/TCP 클라이언트 설정에서 OnRobot 장치 Slave ID가 65인지 확인',
+    prevention: '장비별 국번(OnRobot=65)과 Client(Master)/Server(Slave) 대칭 여부를 체크리스트로 고정',
+  },
+  {
+    id: 'al-9',
+    code: 'MOD-REG-MAP',
+    category: 'Modbus · 네트워크',
+    symptom: '그리퍼 명령 전송 시 엉뚱한 동작이 나오거나 파지력/폭이 반대로 적용됨',
+    cause: '그리퍼 타입별 레지스터 오매핑(RG2: 0=FORCE·1=WIDTH·2=CMD vs 참고 MG10 마그네틱: 0=CMD·1=FORCE) 또는 0/1-based 오프셋',
+    action: '장착된 툴 기준 레지스터 주소 재대조 및 벤더 매뉴얼 0-based/1-based ±1 오프셋 보정',
+    prevention: '툴 교체 시 Force/Width/CMD 주소와 0/1-based 표기를 Modbus 사전 표로 먼저 검증',
+  },
+  {
+    id: 'al-10',
+    code: 'MOD-FB-ADDR',
+    category: 'Modbus · 네트워크',
+    symptom: '그리퍼는 정상 개폐되는데 현재 폭/완료 상태(Status) 피드백이 0으로 고정됨',
+    cause: '피드백 Read 레지스터 주소 오류 (RG2=267 현재폭 · 268 상태 vs 참고 MG10 마그네틱=256 상태)',
+    action: 'RG2 기준 RG2_CUR_WIDTH(267), RG2_STATUS(268) 홀딩 레지스터(4x) 등록 및 modbus_read 로그 확인',
+    prevention: 'Write 주소뿐 아니라 Read 피드백 주소까지 1:1 매핑 후 log()로 실측값 사전 검증',
   },
 ];

@@ -13,7 +13,8 @@ export function renderSetupGuide(container, project, options = {}) {
     onLaunch3D
   } = options;
 
-  const hasAnyIo = guide.ioPins.di.length > 0 || guide.ioPins.do.length > 0 || guide.ioPins.regs.length > 0;
+  const modbusList = guide.ioPins.modbus || [];
+  const hasAnyIo = guide.ioPins.di.length > 0 || guide.ioPins.do.length > 0 || guide.ioPins.regs.length > 0 || modbusList.length > 0;
   const safetyClass = guide.coordSafety.mode === 'uf_pre' || guide.coordSafety.mode === 'hybrid'
     ? 'is-uf'
     : guide.coordSafety.mode === 'tool_post'
@@ -107,8 +108,8 @@ export function renderSetupGuide(container, project, options = {}) {
           <!-- 1-C. Auto-extracted I/O Pins -->
           <div class="sg-card sg-card-wide">
             <div class="sg-card-head">
-              <strong>연결할 I/O 핀 &amp; 레지스터 (코드 자동 추출 · 1-based)</strong>
-              <span class="mono-num sg-count">DI ${guide.ioPins.di.length} · DO ${guide.ioPins.do.length}${guide.ioPins.regs.length ? ` · REG ${guide.ioPins.regs.length}` : ''}</span>
+              <strong>연결할 I/O 핀 &amp; 레지스터 (코드 자동 추출 · 1-based / Modbus)</strong>
+              <span class="mono-num sg-count">DI ${guide.ioPins.di.length} · DO ${guide.ioPins.do.length}${guide.ioPins.regs.length ? ` · REG ${guide.ioPins.regs.length}` : ''}${modbusList.length ? ` · MODBUS ${modbusList.length}` : ''}</span>
             </div>
             ${hasAnyIo
               ? `<div class="io-pin-groups">
@@ -131,6 +132,13 @@ export function renderSetupGuide(container, project, options = {}) {
                        <span class="io-dir-tag is-reg">PROFINET REG</span>
                        <div class="io-pin-chips">
                          ${guide.ioPins.regs.map(r => `<span class="io-pin-badge is-reg"><strong>${r.typeName} ${r.dir} #${r.num}</strong></span>`).join('')}
+                       </div>
+                     </div>` : ''}
+                   ${modbusList.length ? `
+                     <div class="io-pin-row">
+                       <span class="io-dir-tag is-reg">MODBUS TCP</span>
+                       <div class="io-pin-chips">
+                         ${modbusList.map(m => `<span class="io-pin-badge ${m.dir === 'WRITE' ? 'is-out' : 'is-in'}"><strong>${m.dir}</strong> ${escapeHtml(m.name)}</span>`).join('')}
                        </div>
                      </div>` : ''}
                  </div>`

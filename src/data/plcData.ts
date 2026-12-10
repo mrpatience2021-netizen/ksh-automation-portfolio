@@ -686,6 +686,51 @@ export const PLC_GOLDEN_RULES: [string, string][] = [
   ['7. 파라미터 수정 후엔 반드시 RESET → RUN', 'IP·I/O 할당·Program 탭 변경 후 RUN/STOP 전환만으로는 미반영되므로 Select All Write 후 CPU RESET 필수입니다.'],
 ];
 
+export interface ModbusNetworkRow {
+  device: string;
+  ip: string;
+  mask: string;
+  role: string;
+  note: string;
+}
+
+export const MODBUS_TCP_NETWORK_PLAN: ModbusNetworkRow[] = [
+  {
+    device: '제어용 PC',
+    ip: '192.168.1.11',
+    mask: '255.255.255.0',
+    role: 'Client (모니터링)',
+    note: '타 기기 호수와 중복되지 않도록 수동 고정 IP 부여',
+  },
+  {
+    device: '브릴스 협동로봇',
+    ip: '192.168.1.10 (또는 LAN1 .3.20 / LAN2 .1.15)',
+    mask: '255.255.255.0',
+    role: 'Server(PLC 연동) / Client(그리퍼)',
+    note: 'Modbus TCP 기본 포트 502 개방 · 그리퍼 직결 시 LAN2 망 분리',
+  },
+  {
+    device: '멜섹 PLC',
+    ip: '192.168.1.20',
+    mask: '255.255.255.0',
+    role: 'Master (Client)',
+    note: '라인 구동 시퀀스 및 안전 인터록 총괄 제어',
+  },
+  {
+    device: '전동 그리퍼 (OnRobot)',
+    ip: '192.168.1.1 (또는 .30 / 로봇 공유)',
+    mask: '255.255.255.0',
+    role: 'Slave (Server · ID 65)',
+    note: 'Compute Box 직결 시 로봇 LAN2 끝자리(.15)와 .1 충돌 주의',
+  },
+];
+
+export const MODBUS_DIAG_STEPS: [string, string][] = [
+  ['1단계 · 물리 계층 & Ping 응답 확인', 'CMD에서 ping 192.168.1.10 응답(TTL) 확인. 무응답 시 LAN 케이블 체결·허브 전원·고정 IP 대역·방화벽 차단 점검.'],
+  ['2단계 · Client(Master) / Server(Slave) 대칭 확인', '양측이 모두 Client이거나 모두 Server면 세션 수립 불가. 지시 주체=Client, 수신 응답=Server + Slave ID(예: 65) 일치 확인.'],
+  ['3단계 · 레지스터 주소 0/1-based 오프셋 보정', '연결은 됐는데 엉뚱한 주소에 쓰이면 벤더 매뉴얼의 0-based vs 1-based 표기 확인 후 ±1 오프셋 시프트 적용.'],
+];
+
 // ============================================================================
 // Pillar 3. Field Log: 트러블슈팅 DB · AI 정밀 진단 프롬프트 · 시운전 Issue Log
 // ============================================================================
@@ -761,6 +806,22 @@ export const TROUBLESHOOTING_DB: TroubleshootingItem[] = [
     symptom: '현장 간헐적 주행 오류 재현 불가 및 디스크 용량 폭주',
     cause: 'ros2 bag record -a 전체 녹화로 대용량 이미지·포인트클라우드 누적',
     action: '필수 4대 토픽(/tf, /tf_static, /odom, /joint_states)만 선별 녹화 후 RViz2 백 파일 재생',
+  },
+  {
+    id: 'ts10',
+    cat: 'MELSEC PLC',
+    equip: 'Modbus TCP (Port 502)',
+    symptom: 'PLC ↔ 로봇 ↔ 그리퍼 Modbus/TCP 세션 미수립 또는 간헐적 패킷 끊김',
+    cause: '서브넷 대역 불일치(3.x ↔ 1.x), 동일 호수 IP 충돌(.1 ↔ .1), 또는 양측 Client/Server 역할 비대칭',
+    action: 'ping 응답(TTL) 확인 → 서브넷 255.255.255.0 및 기기별 끝자리 분리(로봇 .10/.15 · PLC .20 · PC .11) → Client/Server 대칭 및 포트 502 개방 확인',
+  },
+  {
+    id: 'ts11',
+    cat: '협동로봇',
+    equip: 'Modbus TCP (Slave ID 65)',
+    symptom: 'TCP 연결은 성공했으나 그리퍼 무반응 또는 엉뚱한 레지스터 값 덮어쓰기',
+    cause: 'Slave ID 불일치, 벤더별 0-based vs 1-based 주소 오프셋(±1), 또는 RG2(2=CMD) vs 마그네틱 MG10(0=CMD, 참고) 주소 혼동',
+    action: 'OnRobot Compute Box Slave ID=65 확인, 0/1-based ±1 보정 및 RG2(0=FORCE, 1=WIDTH, 2=CMD, 267/268 Read) 주소표 재검증',
   },
 ];
 

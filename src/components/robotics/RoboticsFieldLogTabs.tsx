@@ -118,7 +118,7 @@ export function RoboticsRosbagAlarmTab() {
   const [alarmQuery, setAlarmQuery] = useState('');
   const [alarmCat, setAlarmCat] = useState<string>('전체');
 
-  const categories = ['전체', '기구학 · 특이점', '안전 · I/O', 'ROS 2 · Rosbag2', '그리퍼 · TCP'];
+  const categories = ['전체', 'Modbus · 네트워크', '기구학 · 특이점', '안전 · I/O', 'ROS 2 · Rosbag2', '그리퍼 · TCP'];
 
   const filteredAlarms = useMemo(() => {
     const q = alarmQuery.trim().toLowerCase();

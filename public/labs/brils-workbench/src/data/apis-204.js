@@ -108,11 +108,11 @@ const API_META = {
   },
   sleep: {
     core12: true, sim3d: 'full',
-    ko: '지정한 시간(초) 동안 프로그램 실행을 일시 대기합니다. 그리퍼 파지 안정화·센서 폴링 부하 방지에 필수입니다.',
-    intent: '대기 기다리기 딜레이 시간 지연 안정화 sleep',
-    unit: 'time: 초(s) (예: 0.3 = 300ms)',
-    example: 'sleep(0.3)',
-    pitfall: '초(s) 단위입니다! 500ms를 원할 때 500을 넣으면 8분 넘게 멈춥니다(0.5 입력).'
+    ko: '지정한 시간 동안 프로그램 실행을 일시 대기합니다. 실물 BRILS 제어기(grip.jspf 검증)에서 sleep(2000) = 정확히 2초(ms 단위)입니다.',
+    intent: '대기 기다리기 딜레이 시간 지연 안정화 밀리초 sleep',
+    unit: 'time: 밀리초(ms) — 실물 BRILS 제어기 검증 기준 (100 = 0.1초, 1000 = 1초, 2000 = 2초)',
+    example: 'sleep(2000) -- 실물 BRILS 제어기 기준 2초 대기',
+    pitfall: '⚠️ 실물 BRILS 제어기는 밀리초(ms: 2000 = 2초)로 동작하며, 일부 시뮬레이터/구문서의 초(s: 0.3) 표기와 단위가 다릅니다. 장비 투입 시 1회 단위를 반드시 검증하세요.'
   },
   read_reg: {
     core12: true, sim3d: 'real_only',
@@ -174,8 +174,22 @@ const API_META = {
   socket_write: { sim3d: 'real_only', ko: '열린 소켓으로 트리거 명령 문자열이나 숫자 리스트를 전송합니다.', intent: '소켓 전송 비전 트리거 명령 보내기 socket_write', example: 'socket_write("TRIG", "sock1", 3000)' },
   socket_read_string: { sim3d: 'real_only', ko: '소켓에서 문자열(예: 비전 좌표 "0.12,-0.05,15.0")을 수신합니다.', intent: '소켓 문자열 받기 비전 좌표 수신 socket_read_string', example: 'cmd = socket_read_string(200, "(", ")", "sock1", 3000)' },
   socket_close: { sim3d: 'real_only', ko: '사용이 끝난 TCP 소켓 연결을 닫습니다.', intent: '소켓 닫기 연결 종료 socket_close', example: 'socket_close("sock1")' },
-  modbus_read: { sim3d: 'real_only', ko: '사전 등록된 Modbus 신호 노드에서 값을 읽습니다.', intent: '모드버스 읽기 PLC 그리퍼 센서 modbus_read', example: 'val = modbus_read("mbus_in1")' },
-  modbus_write: { sim3d: 'real_only', ko: '사전 등록된 Modbus 신호 노드에 값을 씁니다.', intent: '모드버스 쓰기 그리퍼 제어 PLC modbus_write', example: 'modbus_write("mbus_out1", 1)' },
+  modbus_read: {
+    sim3d: 'real_only',
+    ko: 'BRILS 인터페이스 > Modbus/TCP에 등록된 홀딩 레지스터(4x) 신호값을 읽어옵니다 (예: OnRobot RG2 현재폭/상태).',
+    intent: '모드버스 읽기 PLC 그리퍼 센서 RG2 MG10 Slave 65 modbus_read',
+    unit: 'signal_name: Modbus/TCP 등록 이름 (예: "RG2_CUR_WIDTH", "RG2_STATUS")',
+    example: 'cur_w = modbus_read("RG2_CUR_WIDTH")\nst = modbus_read("RG2_STATUS")',
+    pitfall: 'OnRobot Compute Box(192.168.1.1, Slave ID 65) 기준 집게(RG2) 피드백은 주소 267/268, 마그네틱(MG10 참고)은 주소 256으로 다릅니다.'
+  },
+  modbus_write: {
+    sim3d: 'real_only',
+    ko: 'BRILS 인터페이스 > Modbus/TCP에 등록된 홀딩 레지스터(4x) 신호에 명령값을 씁니다 (Force·Width 먼저 기록 후 CMD=1 실행).',
+    intent: '모드버스 쓰기 그리퍼 제어 PLC RG2 MG10 Slave 65 modbus_write',
+    unit: 'signal_name: 등록 이름, val: 정수(0~65535)',
+    example: 'modbus_write("RG2_FORCE", 100)\nmodbus_write("RG2_WIDTH", 800)\nmodbus_write("RG2_CMD", 1)',
+    pitfall: '로봇 LAN2(192.168.1.15)와 Compute Box(192.168.1.1)의 끝자리가 겹치면 IP 충돌로 먹통이 됩니다. RG2는 주소 2=CMD, MG10(참고)은 주소 0=CMD입니다.'
+  },
   str_split: { sim3d: 'real_only', ko: '구분자(예: ",")로 문자열을 쪼개 리스트로 만듭니다. 비전 좌표 파싱에 필수!', intent: '문자열 분리 쪼개기 CSV 콤마 비전 좌표 파싱 str_split', example: 'parts = str_split(cmd, ",")' },
   str2num: { sim3d: 'partial', ko: '문자열 숫자를 계산 가능한 Number로 변환합니다.', intent: '문자열 숫자 변환 파싱 str2num', example: 'dx = str2num(parts[1])' },
   log: { sim3d: 'full', ko: '설명 문자열과 변수 값을 컨트롤러 로그 창에 출력합니다(디버깅용).', intent: '로그 출력 디버그 값 확인 프린트 print log', example: 'log("current_pose", current)' },
@@ -489,5 +503,23 @@ export const IO_REFERENCE = {
     { code: 14, label: '이동 중단됨 (Move Stopped)' },
     { code: 15, label: '저속 모드 (Reduced Mode)' },
     { code: 16, label: '처리 (Processing)' }
+  ],
+  modbusStandards: [
+    { item: 'IP 주소', analogy: '동·호수 (기기 고유번호)', standard: '서브넷 대역 동일 + 끝자리 호수 중복 금지', example: '로봇 LAN1 .3.20 / LAN2 .1.15 / 그리퍼 .1.1 / PLC .1.20' },
+    { item: '서브넷 마스크', analogy: '통신 허용 구역', standard: '망 분리 없는 동일 LAN은 255.255.255.0 고정', example: '255.255.255.0 (C클래스 254대)' },
+    { item: '포트 (Port)', analogy: '프로토콜별 출입문', standard: 'Modbus TCP 전용 표준 포트 502 개방', example: 'BRILS 서버 192.168.3.20 : 502 (활성화)' },
+    { item: '역할 · Slave ID', analogy: '지시(Client) vs 수신(Server)', standard: '양측 Client/Server 대칭 + 장치 Slave ID 일치', example: 'OnRobot Compute Box = Slave ID 65 (Holding 4x)' }
+  ],
+  brilsLanSplit: [
+    { port: 'LAN1', mode: '고정 IP', ip: '192.168.3.20', mask: '255.255.255.0', role: '엔지니어링 PC 접속 · 중앙관리(:7200) · 티칭UI(:7000) · Modbus 서버(502)' },
+    { port: 'LAN2', mode: '고정 IP', ip: '192.168.1.15', mask: '255.255.255.0', role: 'OnRobot Compute Box(192.168.1.1) 직결 전용 (끝자리 .1 충돌 방지!)' }
+  ],
+  onrobotRegs: [
+    { name: 'RG2_FORCE', addr: '0', dir: 'Write', rg2: 'Force (파지력, 예: 100)', mg10: 'CMD (동작 명령 · 툴 교체 혼동 주의!)' },
+    { name: 'RG2_WIDTH', addr: '1', dir: 'Write', rg2: '목표 폭 (예: 800 열기 / 20 닫기)', mg10: 'Force (자력 세기, 예: 200 / 0)' },
+    { name: 'RG2_CMD', addr: '2', dir: 'Write', rg2: 'CMD 실행 (1 쓰면 동작 시작)', mg10: '(미사용)' },
+    { name: '(MG10 참고)', addr: '256', dir: 'Read', rg2: '(미사용)', mg10: 'Status (자석 흡착/해제 피드백)' },
+    { name: 'RG2_CUR_WIDTH', addr: '267', dir: 'Read', rg2: '현재 폭 (예: 98 — 파지 여부 확인)', mg10: '(미사용)' },
+    { name: 'RG2_STATUS', addr: '268', dir: 'Read', rg2: '동작 상태 (예: 2 — 완료/에러 확인)', mg10: '(미사용)' }
   ]
 };

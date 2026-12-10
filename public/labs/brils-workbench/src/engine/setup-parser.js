@@ -46,7 +46,13 @@ const POSE_ROLE_HINTS = {
   p_tcp_pin: '고정 핀 끝점 접촉 기준점 (TCP 피벗 중심)',
   home_weld: '아크 용접 셀 안전 대기 홈 위치',
   p_weld_start: '용접 비드 시작점 (토치 경사 자세 포함)',
-  p_weld_end: '용접 비드 종료점 (직선/위빙 종착점)'
+  p_weld_end: '용접 비드 종료점 (직선/위빙 종착점)',
+  // BRILS + OnRobot RG2 단순 컨베이어 Pick & Place 티칭점
+  home: '컨베이어 대기 안전 홈 위치',
+  target_apr: '컨베이어 정위치 픽업 상단 어프로치 (Z +5cm)',
+  target: '컨베이어 정위치 워크피스 파지점',
+  place_apr: '목표 적재 위치 상단 어프로치 (Z +5cm)',
+  place: '목표 적재 안착 위치'
 };
 
 function inferPoseRole(name, type) {
@@ -248,10 +254,23 @@ export function parseSetupGuide(project) {
     regMap.set(key, { dir: 'OUT', num: Number(wm[1]), typeName: Number(wm[2]) === 2 ? 'WORD' : `TYPE ${wm[2]}` });
   }
 
+  const modbusMap = new Map();
+  const mbWriteRe = /\bmodbus_write\s*\(\s*["']([^"']+)["']/g;
+  let mbw;
+  while ((mbw = mbWriteRe.exec(cleanCode)) !== null) {
+    modbusMap.set(`W_${mbw[1]}`, { name: mbw[1], dir: 'WRITE' });
+  }
+  const mbReadRe = /\bmodbus_read\s*\(\s*["']([^"']+)["']/g;
+  let mbr;
+  while ((mbr = mbReadRe.exec(cleanCode)) !== null) {
+    modbusMap.set(`R_${mbr[1]}`, { name: mbr[1], dir: 'READ' });
+  }
+
   const ioPins = {
     di: Array.from(diSet).sort((a, b) => a - b).map(pin => ({ pin, label: inferDiLabel(pin, allCodeRaw) })),
     do: Array.from(doSet).sort((a, b) => a - b).map(pin => ({ pin, label: inferDoLabel(pin, allCodeRaw) })),
-    regs: Array.from(regMap.values())
+    regs: Array.from(regMap.values()),
+    modbus: Array.from(modbusMap.values())
   };
 
   // 5) STEP 2: Numbered 1:1 Block Assembly Cards (excluding Start)
