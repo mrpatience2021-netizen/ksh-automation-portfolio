@@ -7,7 +7,6 @@
 // 5) 그리퍼 TCP · 페이로드 · I/O 셋팅 (회전축 오프셋 · 무게 등록 · DO/sleep/DI)
 
 import { escapeHtml, highlightLua, copyText } from './utils.js';
-import { renderBuilder5View } from './builder-5step-view.js';
 
 const LAB_CARDS = [
   {
@@ -105,66 +104,24 @@ export function renderVisualLabView(rootEl, state, actions) {
   const isSim = vl.subMode === 'sim2d';
 
   rootEl.innerHTML = `
-    <div class="vlab-wrap ${isSim ? '' : 'is-builder-mode'}">
-      <!-- Top 2-Way Segmented Switcher (Zero Extra Main Tabs) -->
-      <div class="vlab-mode-bar">
-        <div class="vlab-seg-switch" role="tablist" aria-label="기초 2D 랩 모드 선택">
-          <button type="button" class="vlab-seg-btn ${isSim ? 'active' : ''}" data-submode="sim2d" role="tab" aria-selected="${isSim}">
-            <span class="vlab-seg-num mono-num">1</span>
-            <span>2D 원리 시뮬레이터</span>
-            <span class="vlab-seg-badge">5종</span>
+    <div class="vlab-wrap">
+      <!-- Top 5-Card Principle Switcher -->
+      <div class="vlab-switcher" role="tablist" aria-label="기초 2D 원리 선택">
+        ${LAB_CARDS.map(c => `
+          <button class="vlab-card-btn ${vl.activeSim === c.id ? 'active' : ''}" data-sim="${c.id}" role="tab" aria-selected="${vl.activeSim === c.id}">
+            <span class="vlab-card-num mono-num">${c.num}</span>
+            <div class="vlab-card-text">
+              <strong>${escapeHtml(c.title)}</strong>
+              <span>${escapeHtml(c.sub)}</span>
+            </div>
           </button>
-          <button type="button" class="vlab-seg-btn ${!isSim ? 'active' : ''}" data-submode="builder5" role="tab" aria-selected="${!isSim}">
-            <span class="vlab-seg-num mono-num">2</span>
-            <span>5단계 코드 조립 빌더</span>
-            <span class="vlab-seg-badge">실시간 Lua</span>
-          </button>
-        </div>
-        <p class="vlab-mode-hint">
-          ${isSim
-            ? '눈으로 5대 핵심 원리를 익힌 뒤, 오른쪽 [5단계 코드 조립 빌더]에서 직접 코드를 조립해 보세요.'
-            : '1~5단계 빈칸을 위에서 아래로 채우면 우측에 브릴스 공식 Lua 코드가 실시간 누적됩니다.'}
-        </p>
+        `).join('')}
       </div>
 
-      ${isSim ? `
-        <!-- Top 4-Card Principle Switcher -->
-        <div class="vlab-switcher" role="tablist" aria-label="기초 2D 원리 선택">
-          ${LAB_CARDS.map(c => `
-            <button class="vlab-card-btn ${vl.activeSim === c.id ? 'active' : ''}" data-sim="${c.id}" role="tab" aria-selected="${vl.activeSim === c.id}">
-              <span class="vlab-card-num mono-num">${c.num}</span>
-              <div class="vlab-card-text">
-                <strong>${escapeHtml(c.title)}</strong>
-                <span>${escapeHtml(c.sub)}</span>
-              </div>
-            </button>
-          `).join('')}
-        </div>
-
-        <!-- Main Stage: Left 2D SVG Canvas | Right Controls + Core Formula + Lua Code -->
-        <div id="vlab-stage" class="vlab-stage"></div>
-      ` : `
-        <!-- 5-Step Guided Builder Host -->
-        <div id="vlab-builder-host" class="vlab-builder-host"></div>
-      `}
+      <!-- Main Stage: Left 2D SVG Canvas | Right Controls + Core Formula + Lua Code -->
+      <div id="vlab-stage" class="vlab-stage"></div>
     </div>
   `;
-
-  rootEl.querySelectorAll('.vlab-seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.submode;
-      if (vl.subMode === next) return;
-      stopVisualLabTimers();
-      vl.eggPlaying = false;
-      vl.subMode = next;
-      renderVisualLabView(rootEl, state, actions);
-    });
-  });
-
-  if (!isSim) {
-    renderBuilder5View(rootEl.querySelector('#vlab-builder-host'), state, actions);
-    return;
-  }
 
   rootEl.querySelectorAll('.vlab-card-btn').forEach(btn => {
     btn.addEventListener('click', () => {

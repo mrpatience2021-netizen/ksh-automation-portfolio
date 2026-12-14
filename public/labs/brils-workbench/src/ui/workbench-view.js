@@ -5,16 +5,18 @@ import { BRILS_ENGINE } from '../engine/jspf-engine.js';
 import { escapeHtml, highlightLua, copyText, downloadFile, launchIn3DLab, showToast, tagCss, tagShort } from './utils.js';
 
 const QUICK_CHIPS = [
-  { label: 'movel', code: 'movel(target_pose, 0.3, 0.3)' },
+  { label: 'movel', code: 'movel(target_pose, 0.25, 0.25)' },
   { label: 'movej_pose2', code: 'movej_pose2(home_3, 0.5, 0.5)' },
   { label: 'pose_trans(Tool -Z)', code: 'apr = pose_trans(target_pose, {0, 0, -0.05, 0, 0, 0})' },
   { label: 'pose_trans(uf1 +Z)', code: 'apr = pose_trans({x_offs, y_offs, 0.05 + z_offs, 0, 0, 0}, p1000)' },
-  { label: 'get_tcp_pose', code: 'current = get_tcp_pose()' },
-  { label: 'DIO IN', code: 'get_standard_digital_in(1)' },
+  { label: 'sleep(ms)', code: 'sleep(1000)' },
+  { label: 'RG2 Modbus', code: 'modbus_write("RG2_CMD", 1)' },
+  { label: 'MG10 Modbus', code: 'modbus_write("MG10_CMD", 1)' },
+  { label: 'socket_open', code: 'socket_open("192.168.2.55", 5000, "sock1", 3000)' },
+  { label: 'socket_read', code: 'cmd = socket_read_string(200, "(", ")", "sock1", 3000)' },
+  { label: 'str_split', code: 'data = str_split(cmd, ",")' },
   { label: 'DIO OUT', code: 'set_standard_digital_out(1, true)' },
-  { label: 'get_value', code: 'get_value("home_s")' },
-  { label: 'set_value', code: 'set_value("step_next", true)' },
-  { label: 'sleep', code: 'sleep(0.05)' }
+  { label: 'get_value', code: 'get_value("start")' }
 ];
 
 export function findTaskLocation(tasks, id, parent = null) {
@@ -46,23 +48,55 @@ export function renderWorkbenchView(rootEl, state, actions) {
         </div>
 
         <div class="subtab-bar">
-          <button class="subtab-btn ${state.wbLeftTab === 'blocks' ? 'active' : ''}" data-wbleft="blocks">블록 트리 <span id="cnt-blocks" class="mini-badge">${flat.length}</span></button>
+          <button class="subtab-btn ${state.wbLeftTab === 'blocks' ? 'active' : ''}" data-wbleft="blocks">블록 <span id="cnt-blocks" class="mini-badge">${flat.length}</span></button>
           <button class="subtab-btn ${state.wbLeftTab === 'vars' ? 'active' : ''}" data-wbleft="vars">변수 <span id="cnt-vars" class="mini-badge">${p.localVars.length + p.globalVars.length}</span></button>
-          <button class="subtab-btn ${state.wbLeftTab === 'io' ? 'active' : ''}" data-wbleft="io">I/O 표</button>
+          <button class="subtab-btn ${state.wbLeftTab === 'saved' ? 'active' : ''}" data-wbleft="saved">보관함 <span id="cnt-saved" class="mini-badge">${(state.savedFlows || []).length}</span></button>
+          <button class="subtab-btn ${state.wbLeftTab === 'io' ? 'active' : ''}" data-wbleft="io">I/O</button>
         </div>
 
         <div id="wbleft-blocks" class="wb-subpane ${state.wbLeftTab === 'blocks' ? 'active' : ''}">
           <div class="add-block-bar">
             <select id="new-block-tag" class="select-sm" aria-label="추가할 블록 타입">
-              <option value="Script">CODE · 스크립트</option>
-              <option value="If">IF · 조건 분기</option>
-              <option value="Elsif">ELIF · 추가 조건</option>
-              <option value="Else">ELSE · 그 외</option>
-              <option value="Subprogram">CALL · 서브프로그램</option>
+              <optgroup label="초록 · 기본 (Basic)">
+                <option value="Script">Script · Lua 스크립트</option>
+                <option value="Set">Set · DO/변수 출력</option>
+                <option value="Wait">Wait · 시간/DI 대기</option>
+                <option value="SetLoad">SetLoad · 페이로드</option>
+                <option value="Group">Group · 블록 그룹</option>
+              </optgroup>
+              <optgroup label="파랑 · 기본(흐름)">
+                <option value="Label">Label · 점프 이정표</option>
+                <option value="Goto">Goto · 레이블 점프</option>
+                <option value="If">If · 조건 분기</option>
+                <option value="Elsif">Elsif · 추가 조건</option>
+                <option value="Else">Else · 그 외</option>
+                <option value="While">While · 반복 루프</option>
+              </optgroup>
+              <optgroup label="청록 · 이동 (Motion)">
+                <option value="MoveL">MoveL · 직선 이동</option>
+                <option value="MoveJ">MoveJ · 관절 이동</option>
+              </optgroup>
+              <optgroup label="보라 · 뉴스레터(통신)">
+                <option value="SocketOpen">SocketOpen · 소켓 열기</option>
+                <option value="SocketSend">SocketSend · 소켓 송신</option>
+                <option value="SocketRecv">SocketRecv · 소켓 수신</option>
+              </optgroup>
+              <optgroup label="주황 · 고급 (Advanced)">
+                <option value="Pallet">Pallet · 팔레트/디팔레트</option>
+                <option value="CollisionDetect">CollisionDetect · 충돌 감지</option>
+                <option value="Subprogram">Subprogram · 하위 프로그램</option>
+              </optgroup>
             </select>
             <button id="btn-add-block" class="btn btn-primary btn-sm">추가</button>
           </div>
           <div id="block-tree" class="block-tree"></div>
+        </div>
+
+        <div id="wbleft-saved" class="wb-subpane ${state.wbLeftTab === 'saved' ? 'active' : ''}">
+          <div class="wb-saved-head">
+            <button id="btn-save-current-flow" class="btn btn-primary btn-sm" style="width:100%;">현재 플로우 보관함에 저장</button>
+          </div>
+          <div id="wb-saved-list" class="wb-saved-list"></div>
         </div>
 
         <div id="wbleft-vars" class="wb-subpane ${state.wbLeftTab === 'vars' ? 'active' : ''}">
@@ -206,7 +240,7 @@ export function renderWorkbenchView(rootEl, state, actions) {
     const tag = rootEl.querySelector('#new-block-tag').value;
     const newTask = BRILS_ENGINE.createEmptyTask(tag);
     const loc = state.selectedBlockId ? findTaskLocation(state.project.tasks, state.selectedBlockId) : null;
-    if (loc && (loc.task.tag === 'If' || loc.task.tag === 'Elsif' || loc.task.tag === 'Else') && tag === 'Script') {
+    if (loc && ['If', 'Elsif', 'Else', 'While', 'Group', 'Pallet'].includes(loc.task.tag) && ['Script', 'Set', 'Wait', 'MoveJ', 'MoveL', 'If'].includes(tag)) {
       loc.task.tasks = loc.task.tasks || [];
       loc.task.tasks.push(newTask);
     } else if (loc) {
@@ -260,7 +294,7 @@ export function renderWorkbenchView(rootEl, state, actions) {
     if (!loc) return;
     const t = loc.task;
     if (t.tag === 'Script') t.params.val = ta.value;
-    else if (t.tag === 'If' || t.tag === 'Elsif') { t.params.expr = ta.value.trim(); t.params.val = ta.value.trim(); }
+    else if (t.tag === 'If' || t.tag === 'Elsif' || t.tag === 'While') { t.params.expr = ta.value.trim(); t.params.val = ta.value.trim(); }
     else if (t.tag === 'Start') { try { t.params = JSON.parse(ta.value); } catch {} }
     syncGutter(rootEl);
     renderBlockTreeList(rootEl, state, actions);
@@ -305,10 +339,63 @@ export function renderWorkbenchView(rootEl, state, actions) {
   // Initial inner renders
   renderBlockTreeList(rootEl, state, actions);
   renderVarItems(rootEl, state, actions);
+  renderSavedFlowsList(rootEl, state, actions);
   renderQuickIo(rootEl, actions);
   syncActiveEditor(rootEl, state, actions);
   updateLinterAndBridge(rootEl, state, actions);
   updateJsonPreviews(rootEl, state);
+
+  const saveCurBtn = rootEl.querySelector('#btn-save-current-flow');
+  if (saveCurBtn) {
+    saveCurBtn.addEventListener('click', () => {
+      actions.saveFlowToLibrary(state.project);
+      renderSavedFlowsList(rootEl, state, actions);
+    });
+  }
+}
+
+function renderSavedFlowsList(rootEl, state, actions) {
+  const listEl = rootEl.querySelector('#wb-saved-list');
+  const cntEl = rootEl.querySelector('#cnt-saved');
+  const items = state.savedFlows || [];
+  if (cntEl) cntEl.textContent = items.length;
+  if (!listEl) return;
+
+  if (!items.length) {
+    listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--fg-muted);font-size:12px;line-height:1.5;">
+      아직 저장된 플로우가 없습니다.<br/>[1. 상황별 플로우 빌더]나 위 버튼에서<br/>자주 쓰는 현장 조합을 쌓아 두세요.
+    </div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map(item => `
+    <div class="wb-saved-item">
+      <div class="wb-saved-top">
+        <strong>${escapeHtml(item.title)}</strong>
+        <button class="icon-btn" data-sfdel="${item.id}" title="삭제">×</button>
+      </div>
+      <div class="wb-saved-meta">${escapeHtml(item.fileName)} · ${escapeHtml(item.savedAt)}</div>
+      <button class="btn btn-ghost btn-xs" data-sfload="${item.id}" style="width:100%;margin-top:6px;">불러와서 편집</button>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('[data-sfload]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const found = (state.savedFlows || []).find(x => x.id === btn.dataset.sfload);
+      if (!found) return;
+      actions.loadProjectIntoWorkbench(found.project, false);
+      state.wbLeftTab = 'blocks';
+      renderWorkbenchView(rootEl, state, actions);
+      showToast(`"${found.title}" 플로우를 불러왔습니다.`);
+    });
+  });
+
+  listEl.querySelectorAll('[data-sfdel]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      actions.deleteSavedFlow(btn.dataset.sfdel);
+      renderSavedFlowsList(rootEl, state, actions);
+    });
+  });
 }
 
 export function insertTextIntoActiveEditor(rootEl, snippet) {
@@ -523,14 +610,33 @@ function syncActiveEditor(rootEl, state, actions) {
       renderBlockTreeList(rootEl, state, actions);
       updateJsonPreviews(rootEl, state);
     });
-  } else if (t.tag === 'If' || t.tag === 'Elsif') {
+  } else if (t.tag === 'Label' || t.tag === 'Goto') {
+    ta.disabled = true;
+    ta.value = `-- ${t.tag} 블록 (파랑 기본·흐름)\n-- 레이블 이름: ${t.params.name || 'main'}`;
+    specialEl.classList.add('visible');
+    specialEl.innerHTML = `
+      <label>${t.tag === 'Label' ? '이정표(Label) 이름:' : '점프 대상(Goto) 이름:'}</label>
+      <input id="lbl-name-inp" class="input-sm" style="width:180px;font-family:var(--font-mono);" value="${escapeHtml(t.params.name || 'main')}" />
+    `;
+    specialEl.querySelector('#lbl-name-inp').addEventListener('input', (e) => {
+      t.params.name = e.target.value.trim();
+      renderBlockTreeList(rootEl, state, actions);
+      updateLinterAndBridge(rootEl, state, actions);
+      updateJsonPreviews(rootEl, state);
+    });
+  } else if (t.tag === 'SetLoad' || t.tag === 'CollisionDetect' || t.tag === 'Set' || t.tag === 'Wait' || t.tag === 'MoveJ' || t.tag === 'MoveL' || t.tag === 'Pallet' || t.tag === 'SocketOpen' || t.tag === 'SocketSend' || t.tag === 'SocketRecv') {
+    ta.disabled = true;
+    ta.value = `-- BR_Studio 전용 파라미터 블록 (${t.tag})\n${JSON.stringify(t.params, null, 2)}`;
+    specialEl.classList.add('visible');
+    specialEl.innerHTML = `<span>${t.tag} 블록 파라미터는 위 블록 설명 또는 .jspf JSON 모드에서 세부 조정할 수 있습니다.</span>`;
+  } else if (t.tag === 'If' || t.tag === 'Elsif' || t.tag === 'While') {
     ta.disabled = false;
     ta.value = t.params.expr || t.params.val || '';
     specialEl.classList.add('visible');
-    specialEl.innerHTML = `<span>${t.tag} 조건식 편집 — 예: <code>get_value("step_pick") == true</code> 또는 <code>recipe_id == 1</code></span>`;
-  } else if (t.tag === 'Else') {
+    specialEl.innerHTML = `<span>${t.tag} 조건식 편집 — 예: <code>get_value("start") == true</code> 또는 <code>get_value("seq_cmd") == 1</code></span>`;
+  } else if (t.tag === 'Else' || t.tag === 'Group') {
     ta.disabled = true;
-    ta.value = '-- Else 블록은 조건식이 없습니다. 왼쪽 트리에서 하위 CODE 블록을 선택해 편집하세요.';
+    ta.value = `-- ${t.tag} 블록은 조건식이 없습니다. 왼쪽 트리에서 하위 블록을 선택해 편집하세요.`;
   } else {
     ta.disabled = false;
     ta.value = t.params.val || '';

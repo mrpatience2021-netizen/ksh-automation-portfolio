@@ -1,38 +1,69 @@
-// BRILS Studio Workbench v2.2 — Native ES Module Entry Point
-// Clean 1-row top header, 5 tabs (Visual 2D Lab default), Engine Settings Modal, and shared store.
+// BRILS Studio Workbench v3 — Unified 4-Tab + Global 3-Tier Block Flow Entry Point
+// 1) 상황별 플로우 빌더 (Default: Simple P&P | Pallet/Depallet Matrix | TCP Socket | Field Presets)
+// 2) 내 작업실 (.jspf 직접 편집 · 린터 · 자주 쓰는 플로우 보관함)
+// 3) 원리 2D 랩 · 204 API / I/O / Modbus 사전
+// 4) AI 코파일럿 (전역 3-Tier 연동)
 
 import { RECIPES } from './data/recipes-16.js';
 import { BRILS_ENGINE } from './engine/jspf-engine.js';
 import { BRILS_COPILOT } from './engine/copilot-engine.js';
-import { renderVisualLabView, stopVisualLabTimers } from './ui/visual-lab-view.js';
-import { renderRecipesView } from './ui/recipes-view.js';
+import { createDefaultScenarioState, buildScenarioProject } from './engine/scenario-engine.js';
+import { renderScenarioBuilderView } from './ui/scenario-builder-view.js';
 import { renderWorkbenchView, insertTextIntoActiveEditor } from './ui/workbench-view.js';
-import { renderApisView } from './ui/apis-view.js';
+import { renderReferenceView, stopReferenceTimers } from './ui/reference-view.js';
 import { renderCopilotView } from './ui/copilot-view.js';
 import { renderSettingsModal, getEngineBadgeInfo } from './ui/settings-modal.js';
-import { safeStorageGet, exportProjectBundle, showToast } from './ui/utils.js';
+import { renderBlockGuideModal } from './ui/block-guide-modal.js';
+import { safeStorageGet, safeStorageSet, exportProjectBundle, showToast } from './ui/utils.js';
 
 const MOON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 const SUN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
 
-const state = {
-  activeTab: 'visual-lab',
-  settingsOpen: false,
+const SAVED_FLOWS_KEY = 'brils_saved_flows_v3';
 
-  // Tab 1: Recipes (16 scenarios)
-  recipeGroup: 'ALL',
-  selectedRecipeId: 'r16_pallet_uf1_modulo',
+function loadSavedFlows() {
+  try {
+    const raw = safeStorageGet(SAVED_FLOWS_KEY, '[]');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedFlows(list) {
+  safeStorageSet(SAVED_FLOWS_KEY, JSON.stringify(list.slice(0, 30)));
+}
+
+const initialTier = ['intuitive', 'simple', 'expert'].includes(safeStorageGet('brils_global_tier', 'simple'))
+  ? safeStorageGet('brils_global_tier', 'simple')
+  : 'simple';
+
+const state = {
+  activeTab: 'scenario', // scenario | workbench | reference | copilot
+  globalTier: initialTier, // intuitive | simple | expert (GLOBAL across entire workbench!)
+  settingsOpen: false,
+  blockGuideOpen: false,
+  blockGuideCat: 'basic',
+
+  // Tab 1: Scenario Flow Builder
+  scenario: createDefaultScenarioState(),
+  scenarioProject: null,
+  scenarioBlockId: null,
+  scenarioShowAllCode: false,
   recipeParams: {},
 
-  // Tab 2: Workbench
+  // Tab 2: Workbench + Saved Flows Library
   project: null,
   selectedBlockId: null,
   wbLeftTab: 'blocks',
   wbRightTab: 'lint',
   varScope: 'global',
   edMode: 'code',
+  savedFlows: loadSavedFlows(),
 
-  // Tab 3: API Reverse Search
+  // Tab 3: Reference (2D Lab + 204 API / I/O / Modbus)
+  refSubTab: 'sim2d', // sim2d | apis
   apiQuery: '',
   apiCat: 'ALL',
   apiCore12Only: false,
@@ -40,7 +71,7 @@ const state = {
   ioDictMode: false,
   selectedApiName: 'pose_trans',
 
-  // Tab 4: AI Copilot
+  // Tab 4: AI Copilot (synced with globalTier!)
   cpEngine: safeStorageGet('brils_cp_engine', 'gemini'),
   cpGeminiKey: safeStorageGet('brils_gemini_key', ''),
   cpGeminiModel: safeStorageGet('brils_gemini_model', 'gemini-2.5-flash'),
@@ -48,10 +79,10 @@ const state = {
   cpLocalModel: safeStorageGet('brils_local_model', 'local-model'),
   cpMessages: [{
     role: 'assistant', source: 'BRILS COPILOT',
-    text: '안녕하세요! 204개 공식 API · 머신텐딩 DI1~12 표 · uf1 전곱 규칙이 닫힌 지식으로 주입되어 있습니다.\n\n• 우측 상단 [엔진 설정]에서 Gemini API Key / Antigravity 브리지 / Local AI를 전환할 수 있습니다.\n• 키가 없어도 위 예시 4개 칩을 누르면 3단계 셋업 지시서 데모가 즉시 시연됩니다.'
+    text: '안녕하세요! 204개 공식 API · OnRobot RG2/MG10 Modbus 맵 · TCP 소켓 패턴이 닫힌 지식으로 주입되어 있습니다.\n\n• 상단 전역 [직관 · 단순 · 전문가] 스위치를 바꾸면 코파일럿과 상황별 빌더가 동시에 전환됩니다.\n• 키가 없어도 위 예시 칩을 누르면 3단 셋업 지시서 데모가 즉시 시연됩니다.'
   }],
   cpResult: null,
-  cpTier: 'expert',
+  cpTier: initialTier,
   cpLastPrompt: '5x4 2단(40개) 팔레타이징, uf1 좌표계, X/Y 11.5mm, Z 100mm',
   cpPasteOpen: false,
   cpLoading: false
@@ -65,7 +96,7 @@ RECIPES.forEach(r => {
 function mountShell() {
   const app = document.getElementById('app');
   app.innerHTML = `
-    <header class="topbar">
+    <header class="topbar topbar-v3">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -78,24 +109,29 @@ function mountShell() {
       </div>
 
       <nav class="main-tabs" role="tablist" aria-label="워크벤치 메인 탭">
-        <button class="tab-btn active" data-tab="visual-lab" role="tab">
-          기초 2D 랩 <span class="tab-num">5</span>
-        </button>
-        <button class="tab-btn" data-tab="recipes" role="tab">
-          실전 레시피 <span class="tab-num">22</span>
+        <button class="tab-btn active" data-tab="scenario" role="tab">
+          1. 상황별 플로우 빌더
         </button>
         <button class="tab-btn" data-tab="workbench" role="tab">
-          .jspf 조립 &amp; 린터 <span id="nav-lint-badge" class="pill-count ok">OK</span>
+          2. 내 작업실 <span id="nav-lint-badge" class="pill-count ok">OK</span>
         </button>
-        <button class="tab-btn" data-tab="apis" role="tab">
-          API · I/O <span class="tab-num">204</span>
+        <button class="tab-btn" data-tab="reference" role="tab">
+          3. 2D 랩 · API/Modbus
         </button>
         <button class="tab-btn" data-tab="copilot" role="tab">
-          AI 코파일럿 <span class="tab-num">3-Tier</span>
+          4. AI 코파일럿
         </button>
       </nav>
 
+      <!-- GLOBAL 3-TIER MODE SWITCHER -->
+      <div class="global-tier-switch" role="group" aria-label="전역 난이도 모드">
+        <button class="gtier-btn ${state.globalTier === 'intuitive' ? 'active' : ''}" data-gtier="intuitive" title="뼈대 암기 (최소 2블록)">직관</button>
+        <button class="gtier-btn ${state.globalTier === 'simple' ? 'active' : ''}" data-gtier="simple" title="BR_Studio 실기 블록 플로우 표준">단순</button>
+        <button class="gtier-btn ${state.globalTier === 'expert' ? 'active' : ''}" data-gtier="expert" title="양산·피드백·복구 풀옵션">전문가</button>
+      </div>
+
       <div class="topbar-actions">
+        <button id="top-block-guide-btn" class="btn btn-ghost btn-sm" title="실제 BR_Studio 6색 블럭 팔레트 및 조립 사진 보기">블럭 사진</button>
         <button id="top-engine-btn" class="engine-status-pill is-demo" title="AI 엔진 · API 키 · 모델 설정 열기">
           <span class="dot"></span><span id="top-engine-label">오프라인 데모</span>
         </button>
@@ -109,14 +145,14 @@ function mountShell() {
     </header>
 
     <main class="workspace">
-      <section id="view-visual-lab" class="view active"></section>
-      <section id="view-recipes" class="view"></section>
+      <section id="view-scenario" class="view active"></section>
       <section id="view-workbench" class="view"></section>
-      <section id="view-apis" class="view"></section>
+      <section id="view-reference" class="view"></section>
       <section id="view-copilot" class="view"></section>
     </main>
 
     <div id="settings-modal-root" hidden></div>
+    <div id="block-guide-modal-root" hidden></div>
   `;
 }
 
@@ -129,10 +165,25 @@ function updateTopEnginePill() {
   lbl.textContent = info.text;
 }
 
+function syncGlobalTierButtons() {
+  document.querySelectorAll('.gtier-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.gtier === state.globalTier);
+  });
+}
+
 const actions = {
+  setGlobalTier(tier, rerender = true) {
+    if (!['intuitive', 'simple', 'expert'].includes(tier)) return;
+    state.globalTier = tier;
+    state.cpTier = tier;
+    state.scenarioBlockId = null;
+    safeStorageSet('brils_global_tier', tier);
+    syncGlobalTierButtons();
+    if (rerender) renderActiveTab();
+  },
   switchTab(tab) {
-    if (state.activeTab === 'visual-lab' && tab !== 'visual-lab') {
-      stopVisualLabTimers();
+    if (state.activeTab === 'reference' && tab !== 'reference') {
+      stopReferenceTimers();
       if (state.visualLab) state.visualLab.eggPlaying = false;
     }
     state.activeTab = tab;
@@ -159,12 +210,48 @@ const actions = {
     insertTextIntoActiveEditor(document.getElementById('view-workbench'), snippet);
   },
   openIoDictionary() {
+    state.refSubTab = 'apis';
     state.ioDictMode = true;
-    actions.switchTab('apis');
+    actions.switchTab('reference');
   },
   openSettings() {
     state.settingsOpen = true;
     syncSettingsModal();
+  },
+  openBlockGuide(cat = 'basic') {
+    state.blockGuideCat = cat;
+    state.blockGuideOpen = true;
+    syncBlockGuideModal();
+  },
+  saveFlowToLibrary(projectObj) {
+    if (!projectObj) return;
+    const defaultTitle = projectObj.summary || projectObj.fileName || '내 현장 플로우';
+    const input = typeof window !== 'undefined' ? window.prompt('보관함에 저장할 플로우 이름을 입력하세요:', defaultTitle) : defaultTitle;
+    if (input === null) return;
+    const title = input.trim() || defaultTitle;
+    const now = new Date();
+    const savedAt = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const entry = {
+      id: `flow_${Date.now()}`,
+      title,
+      fileName: projectObj.fileName || 'Custom_Flow.jspf',
+      savedAt,
+      project: {
+        fileName: projectObj.fileName || 'Custom_Flow.jspf',
+        repeat: Boolean(projectObj.repeat),
+        tasks: JSON.parse(JSON.stringify(projectObj.tasks || [])),
+        localVars: JSON.parse(JSON.stringify(projectObj.localVars || [])),
+        globalVars: JSON.parse(JSON.stringify(projectObj.globalVars || []))
+      }
+    };
+    state.savedFlows = [entry, ...(state.savedFlows || [])];
+    persistSavedFlows(state.savedFlows);
+    showToast(`"${title}" 플로우를 내 작업실 보관함에 저장했습니다!`);
+  },
+  deleteSavedFlow(id) {
+    state.savedFlows = (state.savedFlows || []).filter(x => x.id !== id);
+    persistSavedFlows(state.savedFlows);
+    showToast('보관함에서 삭제했습니다.');
   },
   updateTopLintBadge(errs, warns) {
     const el = document.getElementById('nav-lint-badge');
@@ -186,16 +273,22 @@ function syncSettingsModal(rerenderModal = true) {
   }
 }
 
+function syncBlockGuideModal() {
+  renderBlockGuideModal(document.getElementById('block-guide-modal-root'), state, () => {
+    state.blockGuideOpen = false;
+    syncBlockGuideModal();
+  });
+}
+
 function renderActiveTab() {
-  if (state.activeTab === 'visual-lab') {
-    renderVisualLabView(document.getElementById('view-visual-lab'), state, actions);
-  } else if (state.activeTab === 'recipes') {
-    renderRecipesView(document.getElementById('view-recipes'), state, actions);
+  if (state.activeTab === 'scenario') {
+    renderScenarioBuilderView(document.getElementById('view-scenario'), state, actions);
   } else if (state.activeTab === 'workbench') {
     renderWorkbenchView(document.getElementById('view-workbench'), state, actions);
-  } else if (state.activeTab === 'apis') {
-    renderApisView(document.getElementById('view-apis'), state, actions);
+  } else if (state.activeTab === 'reference') {
+    renderReferenceView(document.getElementById('view-reference'), state, actions);
   } else if (state.activeTab === 'copilot') {
+    state.cpTier = state.globalTier;
     renderCopilotView(document.getElementById('view-copilot'), state, actions);
   }
 }
@@ -205,10 +298,16 @@ function wireTopbarEvents() {
     btn.addEventListener('click', () => actions.switchTab(btn.dataset.tab));
   });
 
+  document.querySelectorAll('.gtier-btn').forEach(btn => {
+    btn.addEventListener('click', () => actions.setGlobalTier(btn.dataset.gtier, true));
+  });
+
+  document.getElementById('top-block-guide-btn').addEventListener('click', () => actions.openBlockGuide('basic'));
   document.getElementById('top-engine-btn').addEventListener('click', () => actions.openSettings());
 
   document.getElementById('btn-export-top').addEventListener('click', () => {
-    if (state.project) exportProjectBundle(state.project);
+    const target = state.activeTab === 'scenario' && state.scenarioProject ? state.scenarioProject : state.project;
+    if (target) exportProjectBundle(target);
   });
 
   document.getElementById('btn-theme').addEventListener('click', () => {
@@ -246,10 +345,7 @@ function wireTopbarEvents() {
   });
 }
 
-// ---- Boot ----
-mountShell();
-wireTopbarEvents();
-
+// ---- Backward-Compatible Hash Routing (Supports /robotics & /robotics/brils-visit deep links!) ----
 function applyIframeHashRoute() {
   const raw = (window.location.hash || '').replace(/^#/, '');
   if (!raw) return;
@@ -259,25 +355,41 @@ function applyIframeHashRoute() {
   const tabId = params.get('tab');
 
   if (recipeId && RECIPES.some(r => r.id === recipeId)) {
-    const target = RECIPES.find(r => r.id === recipeId);
-    state.selectedRecipeId = target.id;
-    state.recipeGroup = target.fieldVerified ? 'field_verified' : (groupId || 'ALL');
-    actions.loadProjectIntoWorkbench(target.build(state.recipeParams[target.id]), false);
-    actions.switchTab('recipes');
+    state.scenario.mode = 'field_preset';
+    state.scenario.presetId = recipeId;
+    state.scenarioBlockId = null;
+    actions.switchTab('scenario');
     return;
   }
-  if (groupId) {
-    state.recipeGroup = groupId;
-    actions.switchTab('recipes');
+  if (groupId === 'field_verified') {
+    state.scenario.mode = 'field_preset';
+    state.scenario.presetId = 'r17_field_box_palletizing';
+    state.scenarioBlockId = null;
+    actions.switchTab('scenario');
     return;
   }
-  if (tabId && ['visual-lab', 'recipes', 'workbench', 'apis', 'copilot'].includes(tabId)) {
-    actions.switchTab(tabId);
+  if (tabId) {
+    const map = {
+      'scenario': 'scenario',
+      'recipes': 'scenario',
+      'workbench': 'workbench',
+      'reference': 'reference',
+      'visual-lab': 'reference',
+      'apis': 'reference',
+      'copilot': 'copilot'
+    };
+    if (tabId === 'apis') state.refSubTab = 'apis';
+    if (tabId === 'visual-lab') state.refSubTab = 'sim2d';
+    if (map[tabId]) actions.switchTab(map[tabId]);
   }
 }
 
-const initialRecipe = RECIPES.find(r => r.id === state.selectedRecipeId) || RECIPES[0];
-actions.loadProjectIntoWorkbench(initialRecipe.build(state.recipeParams[initialRecipe.id]), false);
+// ---- Boot ----
+mountShell();
+wireTopbarEvents();
+
+const initialScenarioProj = buildScenarioProject(state.scenario, state.globalTier, state.recipeParams);
+actions.loadProjectIntoWorkbench(initialScenarioProj, false);
 state.cpResult = BRILS_COPILOT.getOfflineDemo(state.cpLastPrompt, BRILS_ENGINE);
 updateTopEnginePill();
 renderActiveTab();

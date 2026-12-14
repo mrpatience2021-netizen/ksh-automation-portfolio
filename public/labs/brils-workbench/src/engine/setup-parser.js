@@ -5,6 +5,7 @@
 // 3) STEP 3: Coordinate System Safety Analysis (User Frame uf1 pre-mul +Z vs Tool TCP post-mul -Z vs Hybrid)
 
 import { BRILS_ENGINE } from './jspf-engine.js';
+import { getBlockMeta } from '../data/block-catalog.js';
 
 const POSE_ROLE_HINTS = {
   home_3: '안전 홈 대기 및 Pick/Place 분기 기준점',
@@ -281,44 +282,87 @@ export function parseSetupGuide(project) {
       if (task.tag === 'Start') return;
       stepCounter += 1;
       const comment = task.params?.comment || '';
-      if (task.tag === 'If' || task.tag === 'Elsif') {
+      const meta = getBlockMeta(task.tag);
+      if (task.tag === 'If' || task.tag === 'Elsif' || task.tag === 'While') {
         const expr = task.params?.expr || task.params?.val || '';
         steps.push({
           stepNo: stepCounter,
           depth,
           tag: task.tag,
+          uiPath: meta.uiPath,
           disabled: Boolean(task.disabled),
-          title: comment || (task.tag === 'If' ? '조건 분기 시작' : '추가 조건 분기'),
-          instruction: task.tag === 'If'
-            ? 'BR_Studio 왼쪽 트리에서 [＋ 블록 추가 → If] 선택 후 아래 조건식을 입력하세요.'
-            : '위 If 블록 바로 다음에 [＋ 블록 추가 → Elsif] 선택 후 아래 조건식을 입력하세요.',
+          title: comment || (task.tag === 'While' ? '반복 루프' : task.tag === 'If' ? '조건 분기 시작' : '추가 조건 분기'),
+          instruction: `BR_Studio 우측 팔레트 [${meta.uiPath}] 추가 후 아래 조건식을 입력하세요.`,
           code: expr,
           copyLabel: '조건식 복사',
           isCondition: true
         });
         walkBlocks(task.tasks || [], depth + 1);
-      } else if (task.tag === 'Else') {
+      } else if (task.tag === 'Else' || task.tag === 'Group' || task.tag === 'Pallet') {
+        const extra = task.tag === 'Pallet'
+          ? `모드: ${task.params?.mode || 'pallet'} · ${task.params?.rows || 2}x${task.params?.cols || 2}x${task.params?.layers || 2}`
+          : '';
         steps.push({
           stepNo: stepCounter,
           depth,
-          tag: 'Else',
+          tag: task.tag,
+          uiPath: meta.uiPath,
           disabled: Boolean(task.disabled),
-          title: comment || '그 외 예외 분기',
-          instruction: '위 If / Elsif 블록 바로 다음에 [＋ 블록 추가 → Else] 블록을 추가하세요 (조건식 없음).',
-          code: '',
+          title: comment || (task.tag === 'Else' ? '그 외 예외 분기' : task.tag === 'Pallet' ? '팔레트화/디팔레트화 블록' : '블록 그룹'),
+          instruction: `BR_Studio 우측 팔레트 [${meta.uiPath}]를 추가하고 하위 블록을 배치하세요.`,
+          code: extra,
           copyLabel: '',
           isCondition: false
         });
         walkBlocks(task.tasks || [], depth + 1);
+      } else if (task.tag === 'Label' || task.tag === 'Goto') {
+        const lblName = task.params?.name || 'main';
+        steps.push({
+          stepNo: stepCounter,
+          depth,
+          tag: task.tag,
+          uiPath: meta.uiPath,
+          disabled: Boolean(task.disabled),
+          title: comment || `${task.tag} ${lblName}`,
+          instruction: task.tag === 'Label'
+            ? `[${meta.uiPath}] 블록을 넣고 레이블 이름을 "${lblName}"으로 지정하세요.`
+            : `[${meta.uiPath}] 블록을 넣고 점프 대상 레이블을 "${lblName}"으로 선택하세요.`,
+          code: lblName,
+          copyLabel: '라벨명 복사',
+          isFlowTag: true
+        });
+      } else if (task.tag === 'SetLoad' || task.tag === 'CollisionDetect' || task.tag === 'Set' || task.tag === 'Wait' || task.tag === 'MoveJ' || task.tag === 'MoveL') {
+        const summary = task.tag === 'SetLoad'
+          ? `mass = ${task.params?.mass || '1.2'} kg, CoG = ${task.params?.cog || '{0,0,0.05}'}`
+          : task.tag === 'CollisionDetect'
+            ? `충돌 민감도 레벨 = L${task.params?.level || '3'}`
+            : task.tag === 'Set'
+              ? `${task.params?.target || 'DO1'} = ${task.params?.value || 'true'}`
+              : task.tag === 'Wait'
+                ? `${task.params?.mode === 'di' ? 'DI 대기' : '시간 대기'} (${task.params?.value || '500'})`
+                : `목표: ${task.params?.target || 'home'} (v=${task.params?.speed || '0.3'}, a=${task.params?.accel || '0.3'})`;
+        steps.push({
+          stepNo: stepCounter,
+          depth,
+          tag: task.tag,
+          uiPath: meta.uiPath,
+          disabled: Boolean(task.disabled),
+          title: comment || `${task.tag} 설정`,
+          instruction: `[${meta.uiPath}] 블록을 추가하고 아래 파라미터를 설정하세요.`,
+          code: summary,
+          copyLabel: '설정값 복사',
+          isSetting: true
+        });
       } else if (task.tag === 'Subprogram') {
         const subName = task.params?.name || 'Sub_Program.jspf';
         steps.push({
           stepNo: stepCounter,
           depth,
           tag: 'Subprogram',
+          uiPath: meta.uiPath,
           disabled: Boolean(task.disabled),
           title: comment || `서브프로그램 호출 (${subName})`,
-          instruction: `${depth > 0 ? '위 조건 블록 내부에 ' : ''}[＋ 블록 추가 → Subprogram]을 넣고 아래 파일명을 지정하세요.`,
+          instruction: `${depth > 0 ? '위 조건 블록 내부에 ' : ''}[${meta.uiPath}]을 넣고 아래 파일명을 지정하세요.`,
           code: subName,
           copyLabel: '파일명 복사',
           isSubprogram: true
@@ -329,11 +373,12 @@ export function parseSetupGuide(project) {
           stepNo: stepCounter,
           depth,
           tag: 'Script',
+          uiPath: meta.uiPath,
           disabled: Boolean(task.disabled),
           title: comment || 'Lua 스크립트 실행',
           instruction: depth > 0
-            ? '위 조건 블록 안쪽에 [＋ 블록 추가 → Script]를 넣고 아래 코드를 붙여넣으세요.'
-            : 'BR_Studio 왼쪽 트리에서 [＋ 블록 추가 → Script]를 추가하고 아래 코드를 붙여넣으세요.',
+            ? `위 조건 블록 안쪽에 [${meta.uiPath}]를 넣고 아래 코드를 붙여넣으세요.`
+            : `BR_Studio에서 [${meta.uiPath}]를 추가하고 우측 스크립트 창에 아래 코드를 붙여넣으세요.`,
           code: scriptBody,
           copyLabel: '이 블록만 복사',
           isScript: true

@@ -146,11 +146,55 @@ export function launchIn3DLab(projectObj, recipePresetId = null) {
 }
 
 export function tagCss(tag) {
-  const map = { Start: 'tag-start', Script: 'tag-code', If: 'tag-if', Elsif: 'tag-elif', Else: 'tag-else', Subprogram: 'tag-call' };
+  const map = {
+    Start: 'tag-start',
+    Script: 'tag-code',
+    Set: 'tag-basic',
+    Wait: 'tag-basic',
+    SetLoad: 'tag-basic',
+    Group: 'tag-basic',
+    If: 'tag-if',
+    Elsif: 'tag-elif',
+    Else: 'tag-else',
+    While: 'tag-flow',
+    Label: 'tag-flow',
+    Goto: 'tag-flow',
+    MoveJ: 'tag-move',
+    MoveL: 'tag-move',
+    SocketOpen: 'tag-comm',
+    SocketSend: 'tag-comm',
+    SocketRecv: 'tag-comm',
+    Subprogram: 'tag-call',
+    Pallet: 'tag-adv',
+    CollisionDetect: 'tag-adv',
+    Conveyor: 'tag-ext'
+  };
   return map[tag] || 'tag-code';
 }
 
 export function tagShort(tag) {
-  const map = { Start: 'START', Script: 'CODE', If: 'IF', Elsif: 'ELIF', Else: 'ELSE', Subprogram: 'CALL' };
+  const map = {
+    Start: 'START',
+    Script: 'SCRIPT',
+    Set: 'SET',
+    Wait: 'WAIT',
+    SetLoad: 'LOAD',
+    Group: 'GROUP',
+    If: 'IF',
+    Elsif: 'ELSIF',
+    Else: 'ELSE',
+    While: 'WHILE',
+    Label: 'LABEL',
+    Goto: 'GOTO',
+    MoveJ: 'MOVEJ',
+    MoveL: 'MOVEL',
+    SocketOpen: 'SOCK+',
+    SocketSend: 'SEND',
+    SocketRecv: 'RECV',
+    Subprogram: 'SUB',
+    Pallet: 'PALLET',
+    CollisionDetect: 'COLL',
+    Conveyor: 'CONV'
+  };
   return map[tag] || tag;
 }

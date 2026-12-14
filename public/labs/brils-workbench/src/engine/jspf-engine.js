@@ -21,7 +21,7 @@ export const BRILS_ENGINE = {};
       disabled: Boolean(task.disabled),
       params: JSON.parse(JSON.stringify(task.params || {}))
     };
-    if (task.tag === 'If' || task.tag === 'Elsif' || task.tag === 'Else') {
+    if (['If', 'Elsif', 'Else', 'While', 'Group', 'Pallet'].includes(task.tag)) {
       t.tasks = (task.tasks || []).map(cloneTaskWithIds);
     }
     return t;
@@ -46,14 +46,86 @@ export const BRILS_ENGINE = {};
     if (tag === 'If' || tag === 'Elsif') {
       return {
         id: makeBlockId(), tag, expanded: true, disabled: false,
-        params: { type: 'expr', var: '', val: 'get_value("home_s") == true', comment: tag === 'If' ? '조건 분기' : '추가 조건', expr: 'get_value("home_s") == true' },
+        params: { type: 'expr', var: '', val: 'get_value("start") == true', comment: tag === 'If' ? '조건 분기' : '추가 조건', expr: 'get_value("start") == true' },
         tasks: [BRILS_ENGINE.createEmptyTask('Script')]
       };
     }
     if (tag === 'Else') {
       return {
         id: makeBlockId(), tag: 'Else', expanded: true, disabled: false,
-        params: { type: 'expr', var: '', val: '', comment: '그 외 동작', expr: '' },
+        params: { type: 'expr', var: '', val: '', comment: '그 외 예외·복귀 동작', expr: '' },
+        tasks: [BRILS_ENGINE.createEmptyTask('Script')]
+      };
+    }
+    if (tag === 'While') {
+      return {
+        id: makeBlockId(), tag: 'While', expanded: true, disabled: false,
+        params: { type: 'expr', val: 'get_value("run_loop") == true', expr: 'get_value("run_loop") == true', comment: '반복 루프 (While)' },
+        tasks: [BRILS_ENGINE.createEmptyTask('Script')]
+      };
+    }
+    if (tag === 'Label') {
+      return {
+        id: makeBlockId(), tag: 'Label', expanded: false, disabled: false,
+        params: { name: 'main', comment: '흐름 복귀 이정표 (Label main)' }
+      };
+    }
+    if (tag === 'Goto') {
+      return {
+        id: makeBlockId(), tag: 'Goto', expanded: false, disabled: false,
+        params: { name: 'main', comment: 'Label main으로 점프 (Goto)' }
+      };
+    }
+    if (tag === 'Set') {
+      return {
+        id: makeBlockId(), tag: 'Set', expanded: false, disabled: false,
+        params: { target: 'DO1', value: 'true', comment: 'DO / 변수 출력 설정 (Set)' }
+      };
+    }
+    if (tag === 'Wait') {
+      return {
+        id: makeBlockId(), tag: 'Wait', expanded: false, disabled: false,
+        params: { mode: 'time', value: '500', comment: '대기 500ms 또는 DI 대기 (Wait)' }
+      };
+    }
+    if (tag === 'MoveJ' || tag === 'MoveL') {
+      return {
+        id: makeBlockId(), tag, expanded: false, disabled: false,
+        params: { target: 'home', speed: '0.3', accel: '0.3', comment: tag === 'MoveJ' ? '관절 이동 (MoveJ)' : '직선 이동 (MoveL)' }
+      };
+    }
+    if (tag === 'SetLoad') {
+      return {
+        id: makeBlockId(), tag: 'SetLoad', expanded: false, disabled: false,
+        params: { mass: '1.2', cog: '{0, 0, 0.05}', comment: '그리퍼·워크피스 페이로드 등록' }
+      };
+    }
+    if (tag === 'CollisionDetect') {
+      return {
+        id: makeBlockId(), tag: 'CollisionDetect', expanded: false, disabled: false,
+        params: { level: '3', comment: '충돌 민감도 L3 설정' }
+      };
+    }
+    if (tag === 'Pallet') {
+      return {
+        id: makeBlockId(), tag: 'Pallet', expanded: true, disabled: false,
+        params: { mode: 'pallet', rows: 2, cols: 2, layers: 2, comment: '팔레트화/디팔레트화 블록' },
+        tasks: [BRILS_ENGINE.createEmptyTask('Script')]
+      };
+    }
+    if (tag === 'SocketOpen' || tag === 'SocketSend' || tag === 'SocketRecv') {
+      return {
+        id: makeBlockId(), tag, expanded: false, disabled: false,
+        params: {
+          ip: '192.168.2.55', port: '5000', name: 'sock1', timeout: '3000', payload: '2',
+          comment: tag === 'SocketOpen' ? 'TCP 소켓 연결 열기' : tag === 'SocketSend' ? '소켓 문자열 송신' : '소켓 문자열 수신'
+        }
+      };
+    }
+    if (tag === 'Group') {
+      return {
+        id: makeBlockId(), tag: 'Group', expanded: true, disabled: false,
+        params: { comment: '블록 그룹 정리' },
         tasks: [BRILS_ENGINE.createEmptyTask('Script')]
       };
     }
@@ -251,6 +323,8 @@ export const BRILS_ENGINE = {};
   BRILS_ENGINE.lintProject = function (project, apiList) {
     const issues = [];
     const knownApis = new Set((apiList || []).map(a => a.name));
+    // Verified real BRILS controller APIs observed on teach pendant (192.168.3.6:7000)
+    ['str_split', 'socket_open', 'socket_close', 'socket_write', 'socket_read_string', 'modbus_read', 'modbus_write', 'log', 'message', 'sleep', 'deg2rad', 'rad2deg', 'collision_detect', 'set_load_data', 'set_global_speed'].forEach(fn => knownApis.add(fn));
     const customFuncs = BRILS_ENGINE.extractCustomFunctions(project.tasks || []);
     customFuncs.forEach(f => knownApis.add(f.name));
 
@@ -260,14 +334,26 @@ export const BRILS_ENGINE = {};
     ]);
 
     const flat = BRILS_ENGINE.flattenTasks(project.tasks || []);
+    const blockLabels = new Set(flat.filter(x => x.task.tag === 'Label' && !x.task.disabled).map(x => String(x.task.params?.name || '').trim()).filter(Boolean));
     const allApiNames = Array.from(knownApis);
 
     for (const { task } of flat) {
       if (task.disabled) continue;
       const blockLabel = `${task.tag}${task.params && task.params.comment ? ` (${task.params.comment})` : ''}`;
 
-      // Check If/Elsif condition expressions
-      if (task.tag === 'If' || task.tag === 'Elsif') {
+      // Check Goto -> Label block matching
+      if (task.tag === 'Goto') {
+        const targetName = String(task.params?.name || '').trim();
+        if (!targetName) {
+          issues.push({ severity: 'error', blockId: task.id, blockLabel, line: 1, code: 'EMPTY_GOTO', msg: `Goto 대상 라벨 이름이 비어 있습니다.` });
+        } else if (!blockLabels.has(targetName)) {
+          issues.push({ severity: 'error', blockId: task.id, blockLabel, line: 1, code: 'MISSING_BLOCK_LABEL', msg: `Goto "${targetName}"의 대상이 되는 파랑 [Label ${targetName}] 블록이 트리에 없습니다.` });
+        }
+        continue;
+      }
+
+      // Check If/Elsif/While condition expressions
+      if (task.tag === 'If' || task.tag === 'Elsif' || task.tag === 'While') {
         const expr = (task.params && (task.params.expr || task.params.val) || '').trim();
         if (!expr) {
           issues.push({ severity: 'error', blockId: task.id, blockLabel, line: 1, code: 'EMPTY_COND', msg: `${task.tag} 조건식이 비어 있습니다.` });
@@ -471,7 +557,7 @@ export const BRILS_ENGINE = {};
       if (/::WAIT_[A-Za-z0-9_]*::/.test(rawCode) && !/\bsleep\s*\(/.test(rawCode)) {
         issues.push({
           severity: 'info', blockId: task.id, blockLabel, line: 1, code: 'BUSY_WAIT',
-          msg: `💡 대기 루프(::WAIT_*::) 안에 sleep(0.05)이 없습니다. 제어기 CPU 부하 방지를 위해 넣는 것을 권장합니다.`
+          msg: `💡 대기 루프(::WAIT_*::) 안에 sleep(100)이 없습니다. 제어기 CPU 부하 방지를 위해 50~100ms 대기를 넣는 것을 권장합니다.`
         });
       }
     }

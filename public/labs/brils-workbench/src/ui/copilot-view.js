@@ -201,6 +201,7 @@ export function renderCopilotView(rootEl, state, actions) {
   rootEl.querySelectorAll('.cp-tier-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       state.cpTier = btn.dataset.tier;
+      if (actions.setGlobalTier) actions.setGlobalTier(btn.dataset.tier, false);
       renderCopilotRightPane(rootEl, state, actions);
     });
   });
