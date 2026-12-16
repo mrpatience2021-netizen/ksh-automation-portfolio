@@ -1927,3 +1927,26 @@ code, pre, .mono-num { font-family: var(--font-mono); font-variant-numeric: tabu
   .bg-cat-layout { grid-template-columns: 1fr; }
   .bg-gallery-grid { grid-template-columns: 1fr; }
 }
+
+.sf-plc-map {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px dashed var(--accent-border);
+  font-size: 11px;
+  color: var(--fg-secondary);
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sf-plc-map code {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+}

@@ -198,17 +198,71 @@ export function renderScenarioBuilderView(rootEl, state, actions) {
                 </div>
               </div>
             </div>
-          ` : cfg.mode === 'socket_flow' ? `
-            <p class="sf-mini-hint">실제 교육장 티치펜던트 캡처(<code>socket_open → Label dd → socket_read_string → str_split → If → Goto dd</code>) 구조를 그대로 재현합니다.</p>
-            <div class="sf-param-grid">
-              <label class="sf-field"><span>상대 서버 IP</span><input type="text" data-sfstr="sockIp" value="${escapeHtml(cfg.sockIp)}" /></label>
-              <label class="sf-field"><span>포트 (Port)</span><input type="number" data-sffield="sockPort" value="${cfg.sockPort}" /></label>
-              <label class="sf-field"><span>소켓 이름</span><input type="text" data-sfstr="sockName" value="${escapeHtml(cfg.sockName)}" /></label>
-              <label class="sf-field"><span>타임아웃 (ms)</span><input type="number" step="500" data-sffield="sockTimeoutMs" value="${cfg.sockTimeoutMs}" /></label>
-              <label class="sf-field"><span>초기 요청값</span><input type="text" data-sfstr="sockReqCmd" value="${escapeHtml(cfg.sockReqCmd)}" /></label>
+          ` : cfg.mode === 'socket_flow' ? (() => {
+            const isPal = cfg.sockTaskType !== 'simple_pnp';
+            const useParen = cfg.sockFrameMode !== 'raw';
+            const wStr = useParen ? `(${cfg.sockCmdWork})` : `${cfg.sockCmdWork}`;
+            const rStr = useParen ? `(${cfg.sockCmdReset})` : `${cfg.sockCmdReset}`;
+            return `
+            <div class="sf-matrix-box">
+              <div class="sf-matrix-group">
+                <span class="sf-matrix-lbl">로봇 수행 작업 (PLC 지령 수신 시)</span>
+                <div class="sf-seg-row">
+                  <button class="sf-seg-btn ${isPal ? 'active' : ''}" data-socktask="pallet">고정 Pick → 팔레타이징</button>
+                  <button class="sf-seg-btn ${!isPal ? 'active' : ''}" data-socktask="simple_pnp">단순 Pick &amp; Place</button>
+                </div>
+              </div>
+
+              <div class="sf-matrix-group">
+                <span class="sf-matrix-lbl">PLC 서버 연결 (GX Works3 SP.SOCOPEN)</span>
+                <div class="sf-param-grid">
+                  <label class="sf-field"><span>PLC IP</span><input type="text" data-sfstr="sockIp" value="${escapeHtml(cfg.sockIp)}" /></label>
+                  <label class="sf-field"><span>포트 (Port)</span><input type="number" data-sffield="sockPort" value="${cfg.sockPort}" /></label>
+                  <label class="sf-field"><span>소켓 이름</span><input type="text" data-sfstr="sockName" value="${escapeHtml(cfg.sockName)}" /></label>
+                  <label class="sf-field"><span>타임아웃 (ms)</span><input type="number" step="500" data-sffield="sockTimeoutMs" value="${cfg.sockTimeoutMs}" /></label>
+                </div>
+              </div>
+
+              <div class="sf-matrix-group">
+                <span class="sf-matrix-lbl">패킷 프레임 &amp; 숫자 프로토콜 규약</span>
+                <div class="sf-seg-row">
+                  <button class="sf-seg-btn ${useParen ? 'active' : ''}" data-sockframe="paren">괄호 프레임 "(1)" 추천</button>
+                  <button class="sf-seg-btn ${!useParen ? 'active' : ''}" data-sockframe="raw">순수 숫자 "1"</button>
+                </div>
+                <div class="sf-param-grid" style="margin-top:6px;">
+                  <label class="sf-field"><span>PLC→로봇 작업</span><input type="number" data-sffield="sockCmdWork" value="${cfg.sockCmdWork}" /></label>
+                  <label class="sf-field"><span>PLC→로봇 리셋</span><input type="number" data-sffield="sockCmdReset" value="${cfg.sockCmdReset}" /></label>
+                  <label class="sf-field"><span>로봇→PLC 완료</span><input type="text" data-sfstr="sockRespReady" value="${escapeHtml(cfg.sockRespReady)}" /></label>
+                  <label class="sf-field"><span>로봇→PLC 만재</span><input type="text" data-sfstr="sockRespFull" value="${escapeHtml(cfg.sockRespFull)}" /></label>
+                </div>
+                <div class="sf-plc-map">
+                  <div><strong>GX Works3 송신 (1회 펄스):</strong> <code>MOV K${wStr.length} D500</code> · <code>$MOV "${escapeHtml(wStr)}" D501</code></div>
+                  <div><strong>팔레트 리셋 송신:</strong> <code>MOV K${rStr.length} D500</code> · <code>$MOV "${escapeHtml(rStr)}" D501</code></div>
+                  <div><strong>PLC 수신 (D301):</strong> 완료 <code>"${escapeHtml(cfg.sockRespReady)}"</code>${isPal ? ` · 만재 <code>"${escapeHtml(cfg.sockRespFull)}"</code>` : ''}</div>
+                </div>
+              </div>
+
+              ${isPal ? `
+                <div class="sf-matrix-group">
+                  <span class="sf-matrix-lbl">팔레트 격자 &amp; 좌표계 (총 ${cfg.placeRows * cfg.placeCols * cfg.placeLayers}개)</span>
+                  <div class="sf-seg-row">
+                    <button class="sf-seg-btn ${cfg.coordMode === 'uf1' ? 'active' : ''}" data-coordmode="uf1">uf1 전곱 (+Z)</button>
+                    <button class="sf-seg-btn ${cfg.coordMode === 'tool' ? 'active' : ''}" data-coordmode="tool">Tool 후곱 (-Z)</button>
+                  </div>
+                  <div class="sf-param-grid is-3">
+                    <label class="sf-field"><span>행(Row)</span><input type="number" min="1" max="10" data-sffield="placeRows" value="${cfg.placeRows}" /></label>
+                    <label class="sf-field"><span>열(Col)</span><input type="number" min="1" max="10" data-sffield="placeCols" value="${cfg.placeCols}" /></label>
+                    <label class="sf-field"><span>레이어(단)</span><input type="number" min="1" max="10" data-sffield="placeLayers" value="${cfg.placeLayers}" /></label>
+                    <label class="sf-field"><span>X피치(mm)</span><input type="number" step="5" min="10" max="400" data-sffield="placePitchX" value="${cfg.placePitchX}" /></label>
+                    <label class="sf-field"><span>Y피치(mm)</span><input type="number" step="5" min="10" max="400" data-sffield="placePitchY" value="${cfg.placePitchY}" /></label>
+                    <label class="sf-field"><span>층고(mm)</span><input type="number" step="5" min="10" max="300" data-sffield="placeLayerH" value="${cfg.placeLayerH}" /></label>
+                  </div>
+                </div>
+              ` : ''}
             </div>
             <button id="sf-open-sock-photo" class="btn btn-ghost btn-xs" style="margin-top:8px;width:100%;">실물 소켓 플로우 사진 2장 보기</button>
-          ` : `
+          `;
+          })() : `
             <div class="sf-preset-list">
               ${presets.map(r => `
                 <button class="sf-preset-item ${cfg.presetId === r.id ? 'active' : ''}" data-sfpreset="${r.id}">
@@ -424,6 +478,21 @@ export function renderScenarioBuilderView(rootEl, state, actions) {
   rootEl.querySelectorAll('[data-coordmode]').forEach(btn => {
     btn.addEventListener('click', () => {
       cfg.coordMode = btn.dataset.coordmode;
+      rerender();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-socktask]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cfg.sockTaskType = btn.dataset.socktask;
+      state.scenarioBlockId = null;
+      rerender();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-sockframe]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cfg.sockFrameMode = btn.dataset.sockframe;
       rerender();
     });
   });

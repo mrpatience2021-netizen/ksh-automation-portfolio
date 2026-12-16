@@ -324,7 +324,7 @@ export const BRILS_ENGINE = {};
     const issues = [];
     const knownApis = new Set((apiList || []).map(a => a.name));
     // Verified real BRILS controller APIs observed on teach pendant (192.168.3.6:7000)
-    ['str_split', 'socket_open', 'socket_close', 'socket_write', 'socket_read_string', 'modbus_read', 'modbus_write', 'log', 'message', 'sleep', 'deg2rad', 'rad2deg', 'collision_detect', 'set_load_data', 'set_global_speed'].forEach(fn => knownApis.add(fn));
+    ['str_split', 'list2str', 'socket_open', 'socket_close', 'socket_write', 'socket_read_string', 'socket_read_str_num', 'modbus_read', 'modbus_write', 'log', 'message', 'sleep', 'deg2rad', 'rad2deg', 'collision_detect', 'set_load_data', 'set_global_speed'].forEach(fn => knownApis.add(fn));
     const customFuncs = BRILS_ENGINE.extractCustomFunctions(project.tasks || []);
     customFuncs.forEach(f => knownApis.add(f.name));
 

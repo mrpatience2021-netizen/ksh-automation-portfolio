@@ -113,12 +113,17 @@ export function createDefaultScenarioState() {
     palSafeZMm: 50,
     palSpeed: 0.3,
     palDwellMs: 800,
-    // socket_flow options
-    sockIp: '192.168.2.55',
-    sockPort: 5000,
+    // socket_flow options (GX Works3 R04ENCPU/RJ71EN71 <-> BRILS TCP Client)
+    sockIp: '192.168.3.34',
+    sockPort: 5010,
     sockName: 'sock1',
     sockTimeoutMs: 3000,
-    sockReqCmd: '2',
+    sockTaskType: 'pallet',     // pallet (고정 Pick -> 팔레타이징) | simple_pnp (단순 Pick & Place)
+    sockFrameMode: 'paren',     // paren: "(1)" prefix="(" subfix=")" | raw: "1" prefix="" subfix=""
+    sockCmdWork: 1,             // PLC -> Robot: 1개 작업 시작 지령
+    sockCmdReset: 0,            // PLC -> Robot: 팔레트 교체 후 카운터 리셋 지령
+    sockRespReady: '2',         // Robot -> PLC: 접속 완료 / 1개 완료 + 홈 복귀 회신
+    sockRespFull: '9',          // Robot -> PLC: 팔레트 만재 알림 회신
     // field_preset options
     presetId: 'r17_field_box_palletizing'
   };
@@ -728,22 +733,56 @@ ${incExpertLua || 'log("PALLET", "1 cycle complete")'}`
 }
 
 function buildSocketFlowProject(cfg, tier) {
-  const ip = (cfg.sockIp || '192.168.2.55').trim();
-  const port = Number(cfg.sockPort) || 5000;
+  const ip = (cfg.sockIp || '192.168.3.34').trim();
+  const port = Number(cfg.sockPort) || 5010;
   const sname = (cfg.sockName || 'sock1').trim();
   const tmo = Number(cfg.sockTimeoutMs) || 3000;
-  const req = (cfg.sockReqCmd || '2').trim();
+  const isPallet = cfg.sockTaskType !== 'simple_pnp';
+  const useParen = cfg.sockFrameMode !== 'raw';
+  const isUf = cfg.coordMode === 'uf1';
+
+  const cmdWork = Number.isFinite(Number(cfg.sockCmdWork)) ? Number(cfg.sockCmdWork) : 1;
+  const cmdReset = Number.isFinite(Number(cfg.sockCmdReset)) ? Number(cfg.sockCmdReset) : 0;
+  const respReady = String(cfg.sockRespReady ?? '2').trim() || '2';
+  const respFull = String(cfg.sockRespFull ?? '9').trim() || '9';
+
+  const dRows = Math.max(1, Number(cfg.placeRows) || 2);
+  const dCols = Math.max(1, Number(cfg.placeCols) || 2);
+  const dLayers = Math.max(1, Number(cfg.placeLayers) || 2);
+  const dTotal = dRows * dCols * dLayers;
+  const spd = Number(cfg.palSpeed) || 0.3;
+  const dwell = Number(cfg.palDwellMs) || 1000;
+  const safeZ = fmtM(cfg.palSafeZMm || 50);
+
   const toolInfo = TOOL_OPTIONS.find(t => t.id === cfg.tool) || TOOL_OPTIONS[0];
-  const toolFns = buildToolFunctionsLua(cfg.tool, 1000);
+  const toolFns = buildToolFunctionsLua(cfg.tool, dwell);
+
+  const prefixArg = useParen ? '"("' : '""';
+  const subfixArg = useParen ? '")"' : '""';
+  const plcWorkSample = useParen ? `(${cmdWork})` : `${cmdWork}`;
+  const plcResetSample = useParen ? `(${cmdReset})` : `${cmdReset}`;
+  const taskLabel = isPallet ? `고정 Pick → 팔레(${dRows}x${dCols}x${dLayers}=${dTotal}개)` : '단순 Pick & Place';
 
   const localVars = [
-    { name: 'home', type: 4, valueInit: '{0.45,0.0,0.32,3.1416,0,3.1416}' },
-    { name: 'p_pick', type: 4, valueInit: '{0.36,0.18,0.09,3.1416,0,3.1416}' },
-    { name: 'p_place', type: 4, valueInit: '{0.36,-0.18,0.09,3.1416,0,3.1416}' }
+    { name: 'home_3', type: 4, valueInit: '{0.45,0.0,0.34,3.1416,0,3.1416}' },
+    { name: 'p_pick_origin', type: 4, valueInit: '{0.30,0.22,0.08,3.1416,0,3.1416}' },
+    { name: 'p_place_origin', type: 4, valueInit: '{0.36,-0.22,0.08,3.1416,0,3.1416}' }
   ];
+
+  const makePt = (originVar, dx, dy, dz) => isUf
+    ? `pose_trans({${dx}, ${dy}, ${dz}, 0, 0, 0}, ${originVar})`
+    : `pose_trans(${originVar}, {${dx}, ${dy}, -(${dz}), 0, 0, 0})`;
+  const makeApr = (baseVar) => isUf
+    ? `pose_trans({0, 0, ${safeZ}, 0, 0, 0}, ${baseVar})`
+    : `pose_trans(${baseVar}, {0, 0, -${safeZ}, 0, 0, 0})`;
+  const moveCall = (poseVar, v) => isUf
+    ? `movel(${poseVar}, ${v}, ${v}, 0, "default", "uf1")`
+    : `movel(${poseVar}, ${v}, ${v})`;
+
   const startBlock = { tag: 'Start', disabled: true, params: { pose: { type: 'p', val: [0, 0, 0, 0, 0, 0], name: '' }, v: 30 } };
 
-  const openLua = `-- [실기 검증] TCP/IP 소켓 연결 (실패 시 닫고 재시도)
+  const openLua = `-- [PLC TCP Server 연결] GX Works3 SP.SOCOPEN (${ip}:${port})
+-- 연결 성공 시 로봇이 "${respReady}"(준비 완료)를 PLC 수신버퍼(D301)로 먼저 보고
 ::first::
 comm_result = socket_open("${ip}", ${port}, "${sname}", ${tmo})
 if comm_result == false then
@@ -751,12 +790,12 @@ if comm_result == false then
     sleep(300)
     goto first
 end
-log("{send_nevi}")
-socket_write("${req}", "${sname}", ${tmo})`;
+log("SOCKET_CONNECTED", "${ip}:${port}")
+socket_write("${respReady}", "${sname}", ${tmo})`;
 
-  const readLua = `-- [실기 검증] "(" ~ ")" 구간 문자열 수신 후 쉼표 분리 (str_split)
+  const readLua = `-- [PLC 지령 수신] PLC 송신 규약: 작업="${plcWorkSample}" (K${plcWorkSample.length}), 리셋="${plcResetSample}" (K${plcResetSample.length})
 ::second::
-cmd = socket_read_string(200, "(", ")", "${sname}", ${tmo})
+cmd = socket_read_string(200, ${prefixArg}, ${subfixArg}, "${sname}", ${tmo})
 if cmd == nil or cmd == "" then
     log("{Missing data}")
     sleep(100)
@@ -764,159 +803,255 @@ if cmd == nil or cmd == "" then
 end
 log("data", cmd)
 data = str_split(cmd, ",")
-log("split_data", data)
-seq = tonumber(data[1]) or 0
-set_value("seq_cmd", seq)
-log("seq", seq)`;
+parsed = tonumber(data[1])
+if parsed == nil then
+    log("{Invalid seq}", cmd)
+    sleep(100)
+    goto second
+end
+-- 문자열을 숫자로 변환해 글로벌 변수(seq_cmd)에 저장해야 파랑 [If] 블록이 인식!
+set_value("seq_cmd", parsed)
+log("seq_cmd", parsed)`;
+
+  const buildMotionLua = (includeFeedback) => {
+    const fbLines = includeFeedback ? `\n${buildToolFeedbackLua(cfg.tool)}` : '';
+    if (!isPallet) {
+      return `-- [단순 Pick & Place] 고정 픽업 → 고정 적재 → 홈 복귀 → "${respReady}" 회신
+pick_apr  = ${makeApr('p_pick_origin')}
+place_apr = ${makeApr('p_place_origin')}
+
+${moveCall('pick_apr', spd)}
+${moveCall('p_pick_origin', 0.2)}
+grip_close()${fbLines}
+${moveCall('pick_apr', spd)}
+
+${moveCall('place_apr', spd)}
+${moveCall('p_place_origin', 0.2)}
+grip_open()
+${moveCall('place_apr', spd)}
+
+movej_pose2(home_3, 0.5, 0.5)
+-- 중복 실행 방지를 위해 seq_cmd를 -1로 클리어한 뒤 PLC에 완료("${respReady}") 송신
+set_value("seq_cmd", -1)
+socket_write("${respReady}", "${sname}", ${tmo})
+log("CYCLE_SENT", "${respReady}")`;
+    }
+
+    return `-- [고정 Pick → 팔레타이징 (${dRows}x${dCols}x${dLayers}=${dTotal}개)] ${isUf ? 'uf1 전곱(+Z)' : 'Tool 후곱(-Z)'}
+pl_idx = get_value("place_cnt")
+
+-- 만재 상태에서 PLC가 리셋("${plcResetSample}") 없이 작업("${plcWorkSample}")을 또 보낸 경우 충돌 방어
+if pl_idx >= ${dTotal} then
+    log("PALLET_FULL_WAIT_RESET", pl_idx)
+    set_value("seq_cmd", -1)
+    socket_write("${respFull}", "${sname}", ${tmo})
+else
+    pl_per_layer = ${dRows} * ${dCols}
+    pl_layer = math.floor(pl_idx / pl_per_layer)
+    pl_rem   = pl_idx % pl_per_layer
+    pl_row   = math.floor(pl_rem / ${dCols})
+    pl_col   = pl_rem % ${dCols}
+    pl_x = pl_col * ${fmtM(cfg.placePitchX)}
+    pl_y = pl_row * ${fmtM(cfg.placePitchY)}
+    pl_z = pl_layer * ${fmtM(cfg.placeLayerH)}
+
+    pick_apr  = ${makeApr('p_pick_origin')}
+    place_pos = ${makePt('p_place_origin', 'pl_x', 'pl_y', 'pl_z')}
+    place_apr = ${makeApr('place_pos')}
+
+    -- 1) 고정 위치 Pick
+    ${moveCall('pick_apr', spd)}
+    ${moveCall('p_pick_origin', 0.2)}
+    grip_close()${fbLines}
+    ${moveCall('pick_apr', spd)}
+
+    -- 2) 팔레트 다음 칸 Place
+    ${moveCall('place_apr', spd)}
+    ${moveCall('place_pos', 0.2)}
+    grip_open()
+    ${moveCall('place_apr', spd)}
+
+    -- 3) 안전 홈 복귀 + 중복 실행 방지 클리어 + 카운터 증가
+    movej_pose2(home_3, 0.5, 0.5)
+    next_cnt = pl_idx + 1
+    set_value("place_cnt", next_cnt)
+    set_value("seq_cmd", -1)
+
+    -- 4) 만재 도달 시 "${respFull}", 일반 완료 시 "${respReady}"를 PLC로 송신
+    if next_cnt >= ${dTotal} then
+        socket_write("${respFull}", "${sname}", ${tmo})
+        log("PALLET_FULL_SENT", "${respFull}")
+    else
+        socket_write("${respReady}", "${sname}", ${tmo})
+        log("STEP_DONE_SENT", next_cnt)
+    end
+end`;
+  };
+
+  const resetLua = isPallet
+    ? `-- [PLC 팔레트 교체 완료("${plcResetSample}") 수신 시] 카운터 0 초기화 + 홈 복귀 + "${respReady}" 회신
+set_value("place_cnt", 0)
+set_value("seq_cmd", -1)
+grip_open()
+movej_pose2(home_3, 0.5, 0.5)
+socket_write("${respReady}", "${sname}", ${tmo})
+log("PALLET_RESET_DONE", "${respReady}")`
+    : `-- [PLC 리셋/홈 복귀("${plcResetSample}") 수신 시] 안전 홈 복귀 + "${respReady}" 회신
+set_value("seq_cmd", -1)
+grip_open()
+movej_pose2(home_3, 0.5, 0.5)
+socket_write("${respReady}", "${sname}", ${tmo})
+log("HOME_RESET_DONE", "${respReady}")`;
+
+  const baseGlobalVars = [
+    { name: 'seq_cmd', type: 1, persistent: false, value: -1, valueInit: -1, desc: `PLC 수신 명령 번호 (대기=-1, 작업=${cmdWork}, 리셋=${cmdReset})` },
+    ...(isPallet ? [{ name: 'place_cnt', type: 1, persistent: true, value: 0, valueInit: 0, desc: `팔레트 적재 카운터 (0~${dTotal}, 정전유지 ON)` }] : [])
+  ];
 
   if (tier === 'intuitive') {
     return {
-      fileName: `Socket_Intuitive_${cfg.tool}.jspf`,
+      fileName: `PLC_Socket_${isPallet ? 'Pallet' : 'PNP'}_Intuitive.jspf`,
       repeat: false,
       localVars,
-      globalVars: [{ name: 'seq_cmd', type: 1, persistent: false, value: 0, valueInit: 0, desc: '소켓 수신 명령 번호 (data[1])' }],
-      summary: `TCP/IP 소켓 연동 (${ip}:${port}) · ${toolInfo.name} · 직관(연결→수신→파싱 2블록)`,
+      globalVars: baseGlobalVars,
+      summary: `PLC 소켓(${ip}:${port}) · ${taskLabel} · ${toolInfo.name} · 직관(2블록 뼈대)`,
       sim3dPreset: null,
       tasks: [
         startBlock,
-        { tag: 'Script', disabled: false, params: { type: 'block', comment: '1. 툴 함수 + 소켓 열기 & 트리거 송신', expr: '', val: `${toolFns}\n\n${openLua}` } },
-        { tag: 'Script', disabled: false, params: { type: 'block', comment: '2. 소켓 수신 · str_split 파싱 · 1회 실행', expr: '', val: `${readLua}\n\nif seq == 1 then\n    movel(p_pick, 0.25, 0.25)\n    grip_close()\n    movel(p_place, 0.25, 0.25)\n    grip_open()\nend` } }
+        { tag: 'Script', disabled: false, params: { type: 'block', comment: `1. ${toolInfo.name} 함수 + 소켓 열기 & "${respReady}" 송신`, expr: '', val: `${toolFns}\n\nmovej_pose2(home_3, 0.5, 0.5)\ngrip_open()\n\n${openLua}` } },
+        {
+          tag: 'Script', disabled: false,
+          params: {
+            type: 'block', comment: `2. PLC "${plcWorkSample}" 수신 → ${taskLabel} → "${respReady}" 회신`, expr: '',
+            val: `${readLua}\n\nif get_value("seq_cmd") == ${cmdWork} then\n${buildMotionLua(false)}\nend`
+          }
+        }
       ]
     };
   }
 
   if (tier === 'simple') {
     return {
-      fileName: `Socket_BlockFlow_${cfg.tool}.jspf`,
+      fileName: `PLC_Socket_${isPallet ? 'Pallet' : 'PNP'}_Flow.jspf`,
       repeat: false,
       localVars,
-      globalVars: [{ name: 'seq_cmd', type: 1, persistent: false, value: 0, valueInit: 0, desc: '소켓 수신 명령 번호 (data[1])' }],
-      summary: `TCP/IP 소켓 연동 (${ip}:${port}) · ${toolInfo.name} · 단순(실물 사진 동일 Label dd / If / Goto 구조)`,
+      globalVars: baseGlobalVars,
+      summary: `PLC 소켓(${ip}:${port}) · ${taskLabel} · ${toolInfo.name} · 단순(완전판 Label dd / If×2 / Goto)`,
       sim3dPreset: null,
       tasks: [
         startBlock,
-        { tag: 'Script', disabled: false, params: { type: 'block', comment: `1. ${toolInfo.name} 함수 선언 + 홈 대기`, expr: '', val: `${toolFns}\n\nmovel(home, 0.5, 0.5)\ngrip_open()` } },
-        { tag: 'Script', disabled: false, params: { type: 'block', comment: `2. TCP 소켓 연결 (${ip}:${port}) 및 요청 송신`, expr: '', val: openLua } },
-        { tag: 'Label', disabled: false, params: { name: 'dd', comment: '실물 사진 동일 — 수신 반복 이정표 (Label dd)' } },
-        { tag: 'Script', disabled: false, params: { type: 'block', comment: '3. 소켓 문자열 수신 & str_split 파싱 → seq_cmd 저장', expr: '', val: readLua } },
+        { tag: 'Script', disabled: false, params: { type: 'block', comment: `1. ${toolInfo.name} 함수 선언 + 안전 홈 초기화`, expr: '', val: `${toolFns}\n\nmovej_pose2(home_3, 0.5, 0.5)\ngrip_open()` } },
+        { tag: 'Script', disabled: false, params: { type: 'block', comment: `2. PLC 소켓 열기 (${ip}:${port}) & 준비완료("${respReady}") 송신`, expr: '', val: openLua } },
+        { tag: 'Label', disabled: false, params: { name: 'dd', comment: '메인 PLC 통신 대기 루프 시작점 (Label dd)' } },
+        { tag: 'Script', disabled: false, params: { type: 'block', comment: `3. PLC 지령 수신 (${useParen ? '"(1)" 괄호형' : '"1" 순수형'}) → seq_cmd 저장`, expr: '', val: readLua } },
         {
           tag: 'If', disabled: false,
-          params: { type: 'expr', expr: 'get_value("seq_cmd") == 1', val: 'get_value("seq_cmd") == 1', comment: '수신 명령 seq == 1 일 때 Pick & Place 실행' },
+          params: {
+            type: 'expr', expr: `get_value("seq_cmd") == ${cmdWork}`, val: `get_value("seq_cmd") == ${cmdWork}`,
+            comment: `PLC 작업 지령("${plcWorkSample}") 수신 → ${taskLabel} 실행 & "${respReady}"/"${respFull}" 회신`
+          },
           tasks: [
-            {
-              tag: 'Script', disabled: false,
-              params: {
-                type: 'block', comment: '4. 명령 1 실행 + 완료 응답("OK") 송신', expr: '',
-                val: `pick_apr  = pose_trans(p_pick,  {0, 0, -0.05, 0, 0, 0})
-place_apr = pose_trans(p_place, {0, 0, -0.05, 0, 0, 0})
-
-movel(pick_apr, 0.3, 0.3)
-movel(p_pick, 0.2, 0.2)
-grip_close()
-movel(pick_apr, 0.3, 0.3)
-
-movel(place_apr, 0.3, 0.3)
-movel(p_place, 0.2, 0.2)
-grip_open()
-movel(place_apr, 0.3, 0.3)
-
-socket_write("OK", "${sname}", ${tmo})`
-              }
-            }
+            { tag: 'Script', disabled: false, params: { type: 'block', comment: `4. ${taskLabel} + seq_cmd 클리어 + 완료/만재 회신`, expr: '', val: buildMotionLua(false) } }
           ]
         },
-        { tag: 'Goto', disabled: false, params: { name: 'dd', comment: 'Label dd로 점프해 다음 명령 수신 (Goto dd)' } }
+        {
+          tag: 'If', disabled: false,
+          params: {
+            type: 'expr', expr: `get_value("seq_cmd") == ${cmdReset}`, val: `get_value("seq_cmd") == ${cmdReset}`,
+            comment: `PLC 리셋 지령("${plcResetSample}") 수신 → ${isPallet ? 'place_cnt=0 초기화' : '홈 복귀'} & "${respReady}" 회신`
+          },
+          tasks: [
+            { tag: 'Script', disabled: false, params: { type: 'block', comment: `5. ${isPallet ? '팔레트 교체 리셋' : '홈 복귀 리셋'} + "${respReady}" 회신`, expr: '', val: resetLua } }
+          ]
+        },
+        { tag: 'Goto', disabled: false, params: { name: 'dd', comment: 'Label dd로 되돌아가 다음 PLC 지령 대기 (Goto dd)' } }
       ]
     };
   }
 
   // expert tier
   return {
-    fileName: `Socket_ExpertFlow_${cfg.tool}.jspf`,
+    fileName: `PLC_Socket_${isPallet ? 'Pallet' : 'PNP'}_Expert.jspf`,
     repeat: false,
     localVars,
     globalVars: [
-      { name: 'seq_cmd', type: 1, persistent: false, value: 0, valueInit: 0, desc: '소켓 수신 명령 번호 (data[1])' },
-      { name: 'sock_err_cnt', type: 1, persistent: false, value: 0, valueInit: 0, desc: '연속 통신 실패 카운터' },
+      ...baseGlobalVars,
+      { name: 'sock_err_cnt', type: 1, persistent: false, value: 0, valueInit: 0, desc: '연속 통신 미수신 카운터 (5회 시 자동 재연결)' },
       ...(cfg.tool === 'dio_pneumatic' ? [{ name: 'pick_s', type: 0, persistent: false, value: true, valueInit: true, desc: 'DI1 공압/진공 파지 확인 플래그' }] : [])
     ],
-    summary: `TCP/IP 소켓 연동 (${ip}:${port}) · ${toolInfo.name} · 전문가(다중 seq 분기 + 재연결 복구)`,
+    summary: `PLC 소켓(${ip}:${port}) · ${taskLabel} · ${toolInfo.name} · 전문가(안전래퍼 + 자동재연결 + 피드백 + If/Elsif/Else)`,
     sim3dPreset: null,
     tasks: [
       startBlock,
-      { tag: 'CollisionDetect', disabled: false, params: { level: '3', comment: '충돌 민감도 L3 설정' } },
-      { tag: 'Script', disabled: false, params: { type: 'block', comment: `1. ${toolInfo.name} 함수 선언 + 안전 홈 초기화`, expr: '', val: `${toolFns}\n\nmovel(home, 0.5, 0.5)\ngrip_open()` } },
-      { tag: 'Script', disabled: false, params: { type: 'block', comment: `2. TCP 소켓 연결 (${ip}:${port}) + 초기 요청`, expr: '', val: openLua } },
-      { tag: 'Label', disabled: false, params: { name: 'dd', comment: '통신 수신 메인 루프 (Label dd)' } },
+      { tag: 'SetLoad', disabled: false, params: { mass: '1.5', cog: '{0, 0, 0.05}', comment: '그리퍼·워크피스 페이로드 등록 (초록 기본)' } },
+      { tag: 'CollisionDetect', disabled: false, params: { level: '3', comment: '충돌 민감도 L3 설정 (주황 고급)' } },
       {
         tag: 'Script', disabled: false,
         params: {
-          type: 'block', comment: '3. 소켓 수신 · str_split 파싱 · 연속 미수신 감시', expr: '',
-          val: `cmd = socket_read_string(200, "(", ")", "${sname}", ${tmo})
+          type: 'block', comment: `1. ${toolInfo.name} 함수 + 수직 안전 상승(safe_up) 후 홈 복귀`, expr: '',
+          val: `${toolFns}\n\ncur = get_tcp_pose()\nsafe_up = pose_trans(cur, {0, 0, -${safeZ}, 0, 0, 0})\nmovel(safe_up, 0.2, 0.2)\nmovej_pose2(home_3, 0.5, 0.5)\ngrip_open()`
+        }
+      },
+      { tag: 'Script', disabled: false, params: { type: 'block', comment: `2. PLC 소켓 연결 (${ip}:${port}) + 준비완료("${respReady}") 송신`, expr: '', val: openLua } },
+      { tag: 'Label', disabled: false, params: { name: 'dd', comment: '양산 메인 통신 루프 (Label dd)' } },
+      {
+        tag: 'Script', disabled: false,
+        params: {
+          type: 'block', comment: '3. PLC 지령 수신 · 자동 재연결 감시 · 숫자 파싱', expr: '',
+          val: `cmd = socket_read_string(200, ${prefixArg}, ${subfixArg}, "${sname}", ${tmo})
 if cmd == nil or cmd == "" then
     ec = get_value("sock_err_cnt") + 1
     set_value("sock_err_cnt", ec)
-    set_value("seq_cmd", 0)
+    set_value("seq_cmd", -1)
     log("MISSING_DATA", ec)
     if ec >= 5 then
         socket_close("${sname}")
+        sleep(300)
         socket_open("${ip}", ${port}, "${sname}", ${tmo})
         set_value("sock_err_cnt", 0)
     end
 else
     set_value("sock_err_cnt", 0)
     data = str_split(cmd, ",")
-    seq = tonumber(data[1]) or 0
-    set_value("seq_cmd", seq)
-    log("SEQ_PARSED", seq)
+    parsed = tonumber(data[1])
+    if parsed == nil then
+        set_value("seq_cmd", -1)
+        log("INVALID_SEQ", cmd)
+    else
+        set_value("seq_cmd", parsed)
+        log("SEQ_PARSED", parsed)
+    end
 end`
         }
       },
       {
         tag: 'If', disabled: false,
-        params: { type: 'expr', expr: 'get_value("seq_cmd") == 1', val: 'get_value("seq_cmd") == 1', comment: '명령 1: 픽업 → 적재 → 피드백 로그 → DONE 송신' },
+        params: {
+          type: 'expr', expr: `get_value("seq_cmd") == ${cmdWork}`, val: `get_value("seq_cmd") == ${cmdWork}`,
+          comment: `PLC 작업 지령("${plcWorkSample}") → ${taskLabel} + 피드백 검증 + "${respReady}"/"${respFull}" 회신`
+        },
         tasks: [
-          {
-            tag: 'Script', disabled: false,
-            params: {
-              type: 'block', comment: '명령 1 실행 + 그리퍼 상태 검증', expr: '',
-              val: `pick_apr  = pose_trans(p_pick,  {0, 0, -0.05, 0, 0, 0})
-place_apr = pose_trans(p_place, {0, 0, -0.05, 0, 0, 0})
-movel(pick_apr, 0.3, 0.3)
-movel(p_pick, 0.2, 0.2)
-grip_close()
-${buildToolFeedbackLua(cfg.tool)}
-movel(pick_apr, 0.3, 0.3)
-movel(place_apr, 0.3, 0.3)
-movel(p_place, 0.2, 0.2)
-grip_open()
-movel(place_apr, 0.3, 0.3)
-socket_write("DONE_1", "${sname}", ${tmo})`
-            }
-          }
+          { tag: 'Script', disabled: false, params: { type: 'block', comment: `4. ${taskLabel} + 툴 상태 피드백 + 완료/만재 회신`, expr: '', val: buildMotionLua(true) } }
         ]
       },
       {
         tag: 'Elsif', disabled: false,
-        params: { type: 'expr', expr: 'get_value("seq_cmd") == 2', val: 'get_value("seq_cmd") == 2', comment: '명령 2: 안전 홈 복귀 + READY 송신' },
+        params: {
+          type: 'expr', expr: `get_value("seq_cmd") == ${cmdReset}`, val: `get_value("seq_cmd") == ${cmdReset}`,
+          comment: `PLC 리셋 지령("${plcResetSample}") → 카운터·에러 초기화 + 홈 복귀 + "${respReady}" 회신`
+        },
         tasks: [
-          {
-            tag: 'Script', disabled: false,
-            params: {
-              type: 'block', comment: '명령 2: 홈 복귀', expr: '',
-              val: `grip_open()\nmovel(home, 0.5, 0.5)\nsocket_write("READY", "${sname}", ${tmo})`
-            }
-          }
+          { tag: 'Script', disabled: false, params: { type: 'block', comment: '5. 팔레트·통신 에러 리셋 + 준비 완료 회신', expr: '', val: `set_value("sock_err_cnt", 0)\n${resetLua}` } }
         ]
       },
       {
         tag: 'Else', disabled: false,
-        params: { type: 'expr', expr: '', val: '', comment: '명령 없음/대기 100ms' },
+        params: { type: 'expr', expr: '', val: '', comment: '명령 대기/미정의 코드 처리 (100ms)' },
         tasks: [
-          { tag: 'Script', disabled: false, params: { type: 'block', comment: '대기 100ms', expr: '', val: 'sleep(100)' } }
+          { tag: 'Script', disabled: false, params: { type: 'block', comment: 'seq_cmd 클리어 + 100ms 대기', expr: '', val: 'set_value("seq_cmd", -1)\nsleep(100)' } }
         ]
       },
-      { tag: 'Goto', disabled: false, params: { name: 'dd', comment: 'Label dd로 복귀' } }
+      { tag: 'Goto', disabled: false, params: { name: 'dd', comment: 'Label dd로 루프 복귀 (Goto dd)' } }
     ]
   };
 }
