@@ -289,12 +289,28 @@ export const BRILS_FINAL_GALLERY: BrilsFinalGalleryItem[] = [
 ];
 
 /**
- * 조건부 시연 영상 슬롯 (AGENTS.md Rule 2 준수):
- * - CapCut 등으로 20~30초(720p, 8MB 이하) 하이라이트 MP4를 public/media/brils-final/에 배치한 뒤
- *   아래 배열에 항목을 추가하면 자동으로 영상 섹션이 활성화됩니다.
- * - 배열이 비어 있는 동안에는 빈 플레이스홀더 박스를 렌더링하지 않습니다.
+ * 실물 라이브 시연 하이라이트 영상 (720p H.264 faststart · 무음 · 단계별 자막 오버레이 적용)
  */
-export const BRILS_FINAL_VIDEOS: BrilsFinalVideoItem[] = [];
+export const BRILS_FINAL_VIDEOS: BrilsFinalVideoItem[] = [
+  {
+    id: 'full-cycle-demo',
+    title: '실물 라이브 시연 ① — 1사이클 풀 시퀀스 (투입 → 서보 컨베이어 → 2×2 적재)',
+    subtitle:
+      'PLC→로봇 "(1)" 공급구 투입 · R04ENCPU 컨베이어/RD77MS2 2축 서보 정렬 · "(2)" 반출 · Tool 좌표계 2×2 팔레트 적재 후 "2" 회신 (2.0× 편집)',
+    duration: '00:28 · 2.0× · 720p',
+    src: '/media/brils-final/brils-final-full-cycle.mp4',
+    poster: '/media/brils-final/poster-full-cycle.jpg',
+  },
+  {
+    id: 'pallet-2x2-full-demo',
+    title: '실물 라이브 시연 ② — 2×2 단층 연속 팔레타이징 & 4/4 만재 달성 ("5" H35)',
+    subtitle:
+      '12/31 기업초청 당일 실물 연속 구동 — 3번 칸 적재 → 4번째 투입·서보 이송 → 4번 칸(Tool Y-62/Z+70mm) 안착 및 만재 "5"(H35) 완료 (2.5× 편집)',
+    duration: '00:30 · 2.5× · 720p',
+    src: '/media/brils-final/brils-final-2x2-full.mp4',
+    poster: '/media/brils-final/poster-2x2-full.jpg',
+  },
+];
 
 export const BRILS_FINAL_LUA_SOURCE = `-- ============================================================================
 -- 1팀(기존 3조) 중소 프랜차이즈 물류 출고 자동화 — BRILS BR_Studio v5.0 FINAL

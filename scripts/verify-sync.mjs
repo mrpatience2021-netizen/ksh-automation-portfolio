@@ -129,7 +129,7 @@ for (const rel of dataFiles) {
   lines.forEach((line, idx) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
-    for (const m of line.matchAll(/\b(?:url|directUrl|image|thumbnail|photoSrc|heroImageLocal):\s*['"](\/(?:docs|images|labs)\/[^'"]+)['"]/g)) {
+    for (const m of line.matchAll(/\b(?:url|directUrl|image|thumbnail|photoSrc|heroImageLocal|src|poster):\s*['"](\/(?:docs|images|labs|media)\/[^'"]+)['"]/g)) {
       const assetUrl = m[1];
       checkedAssets += 1;
       const diskPath = path.join(ROOT, 'public', assetUrl.replace(/^\//, ''));

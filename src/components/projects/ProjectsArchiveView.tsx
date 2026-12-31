@@ -202,6 +202,15 @@ export default function ProjectsArchiveView() {
                   <Presentation className="w-4 h-4" />
                   최종 발표 덱 (9장 · 3D)
                 </button>
+                {BRILS_FINAL_VIDEOS.length > 0 && (
+                  <a
+                    href="#live-videos"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#2563EB]/80 border border-white/15 text-slate-100 text-xs font-display font-bold transition"
+                  >
+                    <Film className="w-4 h-4 text-sky-300" />
+                    실물 시연 영상 ({BRILS_FINAL_VIDEOS.length}편)
+                  </a>
+                )}
                 {certItem && (
                   <button
                     type="button"
@@ -391,38 +400,60 @@ export default function ProjectsArchiveView() {
           </article>
         </section>
 
-        {/* Conditional Video Highlight Section — ONLY renders when edited highlight MP4s are configured */}
+        {/* Live Demo Highlight Videos Section (720p H.264 View-Only) */}
         {BRILS_FINAL_VIDEOS.length > 0 && (
           <section id="live-videos" className="scroll-mt-24 space-y-4">
-            <div className="flex items-center gap-2">
-              <Film className="w-4 h-4 text-[#004ac6]" />
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[#141923]">
-                실물 라이브 시연 하이라이트 영상
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {BRILS_FINAL_VIDEOS.map((vid) => (
-                <div
-                  key={vid.id}
-                  className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm"
-                >
-                  <video
-                    src={vid.src}
-                    poster={vid.poster}
-                    controls
-                    playsInline
-                    className="w-full aspect-video bg-[#0b1120]"
-                  />
-                  <div className="p-4 flex items-center justify-between gap-2">
-                    <div>
-                      <h3 className="font-display text-sm font-bold text-[#141923]">{vid.title}</h3>
-                      <p className="text-xs text-slate-600 mt-0.5">{vid.subtitle}</p>
-                    </div>
-                    <span className="font-mono text-[11px] font-bold text-[#004ac6]">
-                      {vid.duration}
-                    </span>
-                  </div>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#004ac6] tracking-wider uppercase">
+                  <Film className="w-3.5 h-3.5" />
+                  LIVE HARDWARE DEMONSTRATION · 720P HIGHLIGHTS
                 </div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#141923] mt-0.5">
+                  실물 라이브 시연 하이라이트 영상 (단계별 공정 자막 편집본)
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500">
+                실물 MELSEC R04ENCPU · RD77MS2 서보 · BRILS 6축 협동로봇 · OnRobot RG2 연속 구동 기록입니다.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {BRILS_FINAL_VIDEOS.map((vid) => (
+                <article
+                  key={vid.id}
+                  className="rounded-3xl bg-white border border-slate-200/90 hover:border-[#2563EB]/45 overflow-hidden shadow-sm transition flex flex-col"
+                >
+                  <div className="relative bg-[#0b1120] aspect-video">
+                    <video
+                      src={vid.src}
+                      poster={vid.poster}
+                      controls
+                      controlsList="nodownload"
+                      disablePictureInPicture
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#dce9ff] text-[#004ac6] font-mono text-[10px] font-bold">
+                        {vid.duration}
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        VIEW-ONLY · H.264 MUTED
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm sm:text-base font-bold text-[#141923]">
+                        {vid.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed mt-1">{vid.subtitle}</p>
+                    </div>
+                  </div>
+                </article>
               ))}
             </div>
           </section>
