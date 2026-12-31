@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electrical Academy v2 · Lv.0~Lv.4 전기·보전 통합 학습 허브</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" />
+  <link rel="stylesheet" href="styles/theme.css" />
+</head>
+<body>
+  <!-- Global Industrial SaaS Header -->
+  <header class="app-topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a
+          id="portfolio-back-link"
+          href="/plc"
+          hidden
+          style="display:none;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:rgba(37,99,235,0.14);border:1px solid rgba(37,99,235,0.35);color:#2563eb;font-size:11.5px;font-weight:700;text-decoration:none;white-space:nowrap;"
+        >← 포트폴리오</a>
+        <div class="brand-badge">480V</div>
+        <div class="brand-text">
+          <h1>Electrical Academy v2</h1>
+          <p>LV.0~LV.4 INTERACTIVE LAB · PHOTO + FLOW + X-RAY</p>
+        </div>
+      </div>
+
+      <nav class="pillar-nav" role="tablist" aria-label="학습 섹션 선택">
+        <button type="button" class="pillar-btn is-active" data-pillar="lab" role="tab" aria-selected="true">
+          <span class="p-num">01</span> LAB · 5단계 시뮬레이터
+        </button>
+        <button type="button" class="pillar-btn" data-pillar="reference" role="tab" aria-selected="false">
+          <span class="p-num">02</span> REFERENCE · 도감 &amp; 비교
+        </button>
+        <button type="button" class="pillar-btn" data-pillar="drill" role="tab" aria-selected="false">
+          <span class="p-num">03</span> FIELD DRILL · 퀴즈 &amp; 면접
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" role="group" aria-label="해설 난이도 모드">
+          <button type="button" class="mode-btn is-active" data-mode="intuitive">직관</button>
+          <button type="button" class="mode-btn" data-mode="field">현장 480V</button>
+          <button type="button" class="mode-btn" data-mode="interview">면접 15초</button>
+        </div>
+        <button type="button" class="icon-toggle-btn" id="btn-theme-toggle" aria-label="화면 테마 전환">
+          <span id="theme-icon">☾</span> <span id="theme-label">다크 HMI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== PILLAR 01: 5-LEVEL INTERACTIVE LAB ==================== -->
+    <section class="pillar-section" id="pillar-lab" aria-label="5단계 전기·보전 인터랙티브 시뮬레이터">
+      <!-- Unified Course Rail (Lv.0 ~ Lv.4) -->
+      <nav class="course-rail" id="course-rail" role="tablist" aria-label="학습 레벨 모듈 선택">
+        <button type="button" class="course-chip" data-module="lv0" role="tab" aria-selected="false">
+          <span class="c-lv">Lv.0</span>
+          <span class="c-name">전기 기초 체력</span>
+          <span class="c-sub">V·A·Ω·W · 4대사고 · AC/DC</span>
+        </button>
+        <button type="button" class="course-chip is-active" data-module="lv1" role="tab" aria-selected="true">
+          <span class="c-lv">Lv.1</span>
+          <span class="c-name">제어판넬 7대 기기</span>
+          <span class="c-sub">사진 · 흐름 · X-Ray 3-in-1</span>
+        </button>
+        <button type="button" class="course-chip" data-module="lv2" role="tab" aria-selected="false">
+          <span class="c-lv">Lv.2</span>
+          <span class="c-name">3상 전기 &amp; Y/Δ 결선</span>
+          <span class="c-sub">2선 역회전 · 6핀 동판</span>
+        </button>
+        <button type="button" class="course-chip" data-module="lv3" role="tab" aria-selected="false">
+          <span class="c-lv">Lv.3</span>
+          <span class="c-name">모터 4총사 &amp; 컨베이어</span>
+          <span class="c-sub">DC·BLDC·유도·서보 · OC</span>
+        </button>
+        <button type="button" class="course-chip" data-module="lv4" role="tab" aria-selected="false">
+          <span class="c-lv">Lv.4</span>
+          <span class="c-name">계측공구 &amp; LOTO 안전</span>
+          <span class="c-sub">멀티·클램프·메거 · Zero V</span>
+        </button>
+      </nav>
+
+      <!-- Module Lv.0: Electrical Basics -->
+      <div class="module-pane" id="module-lv0" hidden></div>
+
+      <!-- Module Lv.1: 7-Device Control Panel (Original v1 100% intact) -->
+      <div class="module-pane" id="module-lv1">
+        <div class="lab-strip">
+          <div class="device-tabs-wrap" id="device-strip" role="tablist" aria-label="제어판넬 7대 핵심 기기"></div>
+          <button type="button" class="btn-reset-panel" id="btn-reset-all">↺ 전체 판넬 정상 복구</button>
+        </div>
+
+        <div class="lab-grid">
+          <article class="bento-card">
+            <div class="card-head">
+              <div>
+                <div class="card-eyebrow">PANE 01 · FULL PANEL MAP</div>
+                <h2 class="card-title">제어판넬 내부 지도 &amp; 연쇄 흐름</h2>
+              </div>
+              <div class="seg-toggle" role="group" aria-label="판넬 보기 모드">
+                <button type="button" class="seg-btn is-active" data-map-view="wiring">배선 흐름도</button>
+                <button type="button" class="seg-btn" data-map-view="photo">실물 판넬 사진</button>
+              </div>
+            </div>
+
+            <div class="panel-legend">
+              <span class="legend-item"><span class="legend-solid"></span>동력선 3Φ 480V</span>
+              <span class="legend-item"><span class="legend-dashed"></span>제어선 DC 24V</span>
+              <span class="legend-item">기기 블록을 클릭해 우측과 연동</span>
+            </div>
+
+            <div class="panel-viewport">
+              <canvas id="panelCanvas" tabindex="0" aria-label="제어판넬 배선 흐름도. 7개 기기 블록을 클릭할 수 있습니다."></canvas>
+              <div class="panel-photo-view" id="panel-photo-view" hidden>
+                <div class="panel-photo-frame">
+                  <img id="panel-full-img" src="assets/photos/panel-full.jpg" alt="실제 제어판넬 내부 배치 사진" />
+                  <div class="panel-photo-pins"></div>
+                </div>
+              </div>
+            </div>
+            <p class="panel-tip">팁: <strong>EOCR</strong>을 선택해 과부하 버튼을 누르면 <strong>95-96 제어선 → MC → 모터 1</strong> 연쇄 차단을 한눈에 볼 수 있습니다.</p>
+          </article>
+
+          <div class="right-stack">
+            <article class="bento-card">
+              <div class="device-header-row">
+                <div class="device-title-wrap">
+                  <div class="card-eyebrow">PANE 02 · PHOTO HOTSPOT &amp; X-RAY</div>
+                  <h2 id="dev-name">전자식 과전류 계전기 (EOCR)</h2>
+                  <div class="device-meta-badges">
+                    <span class="mono-badge" id="dev-us-name">Overload Relay</span>
+                    <span class="mono-badge" id="dev-zone">동력 + 제어 경계</span>
+                    <span class="status-badge" id="dev-status-badge">
+                      <span class="s-dot"></span>
+                      <span id="dev-status-text">정상 감시 (10.0A)</span>
+                    </span>
+                  </div>
+                </div>
+                <div class="seg-toggle" role="group" aria-label="기기 뷰 전환">
+                  <button type="button" class="seg-btn is-active" data-stage-view="photo">실물 사진 · 핀</button>
+                  <button type="button" class="seg-btn" data-stage-view="xray">X-Ray 내부 원리</button>
+                </div>
+              </div>
+
+              <div class="stage-action-bar">
+                <button type="button" class="btn-trigger" id="btn-trigger-event">모터 1 끼임(과부하 15.2A) 발생!</button>
+                <span class="mono-badge" id="dev-status-code">95-96 CLOSE</span>
+              </div>
+
+              <div class="vfd-slider-box" id="vfd-slider-box">
+                <div class="vfd-slider-top">
+                  <label for="vfd-freq-slider">인버터 출력 주파수 (모터 2 속도 실시간 연동)</label>
+                  <span class="vfd-hz-pill" id="vfd-freq-val">45 Hz</span>
+                </div>
+                <input type="range" id="vfd-freq-slider" min="15" max="60" step="1" value="45" />
+              </div>
+
+              <div class="stage-viewport">
+                <div class="photo-stage-wrap" id="photo-stage-wrap">
+                  <div class="photo-inner-frame">
+                    <span class="photo-us-tag"></span>
+                    <button type="button" class="photo-fault-banner" id="btn-photo-to-xray" hidden>고장 작동 중 · X-Ray로 내부 보기 →</button>
+                    <img class="device-photo-img" src="assets/photos/eocr.jpg" alt="선택 기기 실물 사진" />
+                    <div class="hotspot-pins-layer"></div>
+                  </div>
+                </div>
+                <canvas id="xrayCanvas" hidden aria-label="선택 기기 내부 작동 X-Ray 시뮬레이션"></canvas>
+              </div>
+
+              <div class="hotspot-callout" id="hotspot-callout"></div>
+              <div class="spots-list" id="spots-list" aria-label="실물 구분 체크포인트 3가지"></div>
+            </article>
+
+            <article class="inspector-card">
+              <div>
+                <div class="insp-label">
+                  <span>1. 실제 배선 연결 경로 (앞 → 나 → 뒤)</span>
+                  <span class="mode-tag-pill" id="mode-tag-pill">직관 모드</span>
+                </div>
+                <div class="wiring-flow">
+                  <span class="wiring-node" id="wire-up">MC 아래 3상 모터 동력선</span>
+                  <span class="wiring-arrow">→</span>
+                  <span class="wiring-node is-self" id="wire-self">EOCR</span>
+                  <span class="wiring-arrow">→</span>
+                  <span class="wiring-node" id="wire-down">모터 1 동력선 + MC 코일 제어선(95-96)</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="insp-label"><span>2. 현재 판넬 연쇄 반응 &amp; 모드별 해설</span></div>
+                <p class="live-summary-text" id="live-summary"></p>
+                <div class="cascade-box" id="cascade-trace"></div>
+              </div>
+
+              <div class="pitfall-box">
+                <strong>실무·면접 함정(Pitfall):</strong> <span id="pitfall-text"></span>
+              </div>
+
+              <div>
+                <div class="insp-label"><span>3. 면접 15초 핵심 답변</span></div>
+                <p class="interview-quote" id="interview-answer"></p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module Lv.2: 3-Phase & Y/Delta -->
+      <div class="module-pane" id="module-lv2" hidden></div>
+
+      <!-- Module Lv.3: 4 Motors + Conveyor & VFD OC -->
+      <div class="module-pane" id="module-lv3" hidden></div>
+
+      <!-- Module Lv.4: Measurement Tools & LOTO -->
+      <div class="module-pane" id="module-lv4" hidden></div>
+    </section>
+
+    <!-- ==================== PILLAR 02: REFERENCE ==================== -->
+    <section class="pillar-section" id="pillar-reference" hidden aria-label="실물 도감 및 비교표">
+      <div class="section-hero">
+        <div>
+          <div class="card-eyebrow" style="color:#93c5fd;">PILLAR 02 · VISUAL REFERENCE</div>
+          <h2>실물 1초 구분 도감 · 단골 비교표 · 미국 3단 전압</h2>
+          <p>기기를 클릭하면 01 LAB으로 바로 이동해 배선 흐름과 X-Ray 원리를 즉시 테스트할 수 있습니다.</p>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">⚡ 미국 공장 제어판넬 3단 전압 계층 (vs 한국)</h3>
+      <div class="voltage-grid" id="voltage-grid"></div>
+
+      <h3 class="sub-heading">📷 제어판넬 7대 핵심 기기 실물 도감</h3>
+      <div class="ref-gallery" id="ref-gallery"></div>
+
+      <h3 class="sub-heading">⚖️ 면접관 단골 꼬리질문 — "둘의 차이" 4대 핵심 비교</h3>
+      <div class="compare-grid" id="compare-grid"></div>
+    </section>
+
+    <!-- ==================== PILLAR 03: UNIFIED FIELD DRILL ==================== -->
+    <section class="pillar-section" id="pillar-drill" hidden aria-label="통합 고장 진단 퀴즈 및 면접 플래시카드">
+      <div class="section-hero">
+        <div>
+          <div class="card-eyebrow" style="color:#93c5fd;">PILLAR 03 · UNIFIED FIELD DRILL (LV.0 ~ LV.4)</div>
+          <h2>전 레벨 고장 진단 퀴즈(24문항) &amp; 면접 15초 플래시카드(26장)</h2>
+          <p>레벨별 필터로 취약한 파트만 집중 훈련하거나 전체 모드로 면접 직전 최종 점검을 수행하세요.</p>
+        </div>
+        <div class="seg-toggle" id="drill-level-pills" role="group" aria-label="드릴 레벨 필터">
+          <button type="button" class="seg-btn is-active" data-drill-level="ALL">전체</button>
+          <button type="button" class="seg-btn" data-drill-level="Lv.0">Lv.0 기초</button>
+          <button type="button" class="seg-btn" data-drill-level="Lv.1">Lv.1 판넬</button>
+          <button type="button" class="seg-btn" data-drill-level="Lv.2">Lv.2 3상·YΔ</button>
+          <button type="button" class="seg-btn" data-drill-level="Lv.3">Lv.3 모터·OC</button>
+          <button type="button" class="seg-btn" data-drill-level="Lv.4">Lv.4 공구·LOTO</button>
+        </div>
+      </div>
+
+      <div class="drill-grid">
+        <article class="bento-card">
+          <div class="card-head">
+            <div>
+              <div class="card-eyebrow" id="quiz-total-eyebrow">TROUBLESHOOTING QUIZ · 24 MISSIONS</div>
+              <h3 class="card-title">현장 증상·원리 진단 미션</h3>
+            </div>
+            <button type="button" class="btn-subtle" id="quiz-reset-btn">↺ 점수 초기화</button>
+          </div>
+
+          <div class="quiz-symptom-box">
+            <div class="quiz-meta-row">
+              <span id="quiz-counter">MISSION 1 / 24</span>
+              <span id="quiz-score-badge">정답 0 / 0 완료</span>
+            </div>
+            <p class="quiz-symptom-text" id="quiz-symptom"></p>
+          </div>
+
+          <div class="quiz-hint-bar">
+            <button type="button" class="btn-subtle" id="quiz-hint-btn">💡 힌트 보기</button>
+            <span class="quiz-hint-text" id="quiz-hint-box" hidden></span>
+          </div>
+
+          <div class="quiz-device-grid" id="quiz-device-grid"></div>
+          <div class="quiz-feedback" id="quiz-feedback" hidden></div>
+
+          <div class="quiz-nav-row">
+            <button type="button" class="btn-subtle" id="quiz-prev-btn">← 이전 미션</button>
+            <button type="button" class="btn-subtle" id="quiz-next-btn">다음 미션 →</button>
+          </div>
+        </article>
+
+        <article class="fc-card-surface">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <div class="card-eyebrow" id="fc-total-eyebrow">INTERVIEW FLASHCARDS · 26 CARDS</div>
+              <h3 class="card-title">면접 15초 구술 암기 카드</h3>
+            </div>
+            <div class="seg-toggle">
+              <button type="button" class="seg-btn is-active" id="fc-filter-all">전체</button>
+              <button type="button" class="seg-btn" id="fc-filter-review">미암기만</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="insp-label"><span id="fc-progress-text">암기 완료 0 / 26 (0%)</span><span>자동 저장됨</span></div>
+            <div class="fc-progress-track"><div class="fc-progress-fill" id="fc-progress-bar"></div></div>
+          </div>
+
+          <div class="fc-card-box" id="fc-card">
+            <div class="fc-card-top">
+              <span class="fc-cat-pill" id="fc-category">Lv.0 전기 기초</span>
+              <span id="fc-counter">1 / 26</span>
+            </div>
+            <p class="fc-q-text" id="fc-question"></p>
+            <div>
+              <button type="button" class="btn-subtle" id="fc-hint-btn">영문·핵심 키워드 힌트</button>
+            </div>
+            <p class="fc-hint-text" id="fc-hint-text" hidden></p>
+            <div class="fc-answer-wrap" id="fc-answer-wrap" hidden>
+              <div id="fc-answer"></div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary-full" id="fc-reveal-btn">15초 모범 답변 보기 (Space)</button>
+
+          <div class="fc-judge-row">
+            <button type="button" class="btn-judge is-review" id="fc-mark-review">↻ 다시 복습</button>
+            <button type="button" class="btn-judge is-known" id="fc-mark-known">✓ 완벽 암기</button>
+          </div>
+
+          <div class="quiz-nav-row">
+            <button type="button" class="btn-subtle" id="fc-prev-btn">← 이전 카드</button>
+            <button type="button" class="btn-subtle" id="fc-next-btn">다음 카드 →</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>Electrical Academy v2.0 · 5-Cartridge Hub (Lv.0~Lv.4) · Zero-Build Offline Static App</span>
+    <span>실물 사진 교체: <code>assets/photos/</code> 파일 덮어쓰기 즉시 반영 · Lv.5 시퀀스↔PLC 확장 준비됨</span>
+  </footer>
+
+  <!-- Zero-build static cartridges + engines (100% file:// compatible) -->
+  <script src="data/cartridge-panel7.js"></script>
+  <script src="data/cartridge-basics.js"></script>
+  <script src="data/cartridge-3phase.js"></script>
+  <script src="data/cartridge-motors.js"></script>
+  <script src="data/cartridge-tools-loto.js"></script>
+
+  <script src="engine/panel-state.js"></script>
+  <script src="engine/panel-map-canvas.js"></script>
+  <script src="engine/xray-canvas.js"></script>
+  <script src="engine/photo-hotspot.js"></script>
+  <script src="engine/mod-basics.js"></script>
+  <script src="engine/mod-3phase.js"></script>
+  <script src="engine/mod-motors.js"></script>
+  <script src="engine/mod-tools-loto.js"></script>
+  <script src="engine/quiz-flashcard.js"></script>
+  <script src="engine/app.js"></script>
+  <script>
+    (function () {
+      if (window.self === window.top) {
+        var backLink = document.getElementById('portfolio-back-link');
+        if (backLink) {
+          backLink.hidden = false;
+          backLink.style.display = 'inline-flex';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

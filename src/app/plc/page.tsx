@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -10,9 +10,12 @@ import {
   Calculator,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FileText,
   Info,
   Keyboard,
+  Maximize2,
+  Play,
   Plug,
   RotateCcw,
   Sliders,
@@ -25,6 +28,8 @@ import SubpageBreadcrumb from '@/components/SubpageBreadcrumb';
 import { CIRCUIT_GROUPS, CIRCUITS, createFreshSim } from '@/components/plc/circuits';
 import { SimState } from '@/components/plc/ladderPrimitives';
 import PlcPdfViewerModal from '@/components/plc/PlcPdfViewerModal';
+import FullscreenLabModal from '@/components/workspace/FullscreenLabModal';
+import { ELECTRICAL_ACADEMY_LAB } from '@/data/portableLabs';
 import {
   PlcPrinciplesTab,
   PlcTopCommandsTab,
@@ -110,14 +115,32 @@ export default function PlcLabPage() {
   const [refTab, setRefTab] = useState<RefSubTab>('principles');
   const [fieldTab, setFieldTab] = useState<FieldSubTab>('db');
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [electricalModalOpen, setElectricalModalOpen] = useState(false);
 
-  // Hash deep-link routing (e.g. /plc#simulator, /plc#binary, /plc#wiring, /plc#troubleshooting)
+  const handleCloseElectricalModal = useCallback(() => {
+    setElectricalModalOpen(false);
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.replace(/^#/, '').toLowerCase();
+      if (h === 'electrical-academy') {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    }
+  }, []);
+
+  // Hash deep-link routing (e.g. /plc#simulator, /plc#electrical-academy, /plc#binary, /plc#wiring, /plc#troubleshooting)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const applyHash = () => {
       const h = window.location.hash.replace(/^#/, '').toLowerCase();
       if (!h) return;
-      if (h === 'simulator') {
+      if (h === 'electrical-academy') {
+        setActivePillar('lab');
+        setLabTab('simulator');
+        setElectricalModalOpen(true);
+        window.setTimeout(() => {
+          document.getElementById('electrical-academy')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      } else if (h === 'simulator') {
         setActivePillar('lab');
         setLabTab('simulator');
       } else if (h === 'binary' || h === 'k1y20') {
@@ -437,6 +460,71 @@ export default function PlcLabPage() {
             </div>
           </button>
         </section>
+
+        {/* ===================================================================
+            ELECTRICAL ACADEMY V2 · 480V CONTROL PANEL & MAINTENANCE LAUNCHER
+           =================================================================== */}
+        {activePillar === 'lab' && (
+          <section
+            id="electrical-academy"
+            aria-label="Electrical Academy v2 전기·제어판넬 통합 시뮬레이터 런처"
+            className="scroll-mt-24 mb-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141923] via-[#1c2638] to-[#213145] text-white border border-[#2563EB]/45 p-5 sm:p-6 shadow-glass-dark"
+          >
+            <div className="pointer-events-none absolute -right-20 -top-20 w-60 h-60 rounded-full bg-[#2563EB]/25 blur-3xl" />
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="space-y-2.5 max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2563EB] text-white font-mono text-[10px] font-bold">
+                    <Zap className="w-3 h-3" />
+                    {ELECTRICAL_ACADEMY_LAB.badge}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 font-mono text-[10px] font-semibold text-sky-200">
+                    {ELECTRICAL_ACADEMY_LAB.status}
+                  </span>
+                </div>
+
+                <h3 className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
+                  {ELECTRICAL_ACADEMY_LAB.title}
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {ELECTRICAL_ACADEMY_LAB.description}
+                </p>
+
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {ELECTRICAL_ACADEMY_LAB.highlights.map((item) => (
+                    <span
+                      key={item}
+                      className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-[10.5px] font-medium text-sky-100"
+                    >
+                      ✓ {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap lg:flex-col items-stretch sm:items-center lg:items-stretch gap-2 shrink-0 lg:min-w-[220px]">
+                <button
+                  type="button"
+                  onClick={() => setElectricalModalOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-display font-bold shadow-sm transition cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>전체화면 시뮬레이터 실행</span>
+                  <Maximize2 className="w-3.5 h-3.5 opacity-85" />
+                </button>
+                <a
+                  href={ELECTRICAL_ACADEMY_LAB.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-semibold transition"
+                >
+                  <span>새 탭으로 열기</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-sky-300" />
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ===================================================================
             SECONDARY NAVIGATION: CONTEXTUAL SEGMENTED SUB-TAB BAR
@@ -1269,6 +1357,13 @@ export default function PlcLabPage() {
 
       {/* PDF Visual Reference Viewer Modal */}
       <PlcPdfViewerModal open={pdfModalOpen} onClose={() => setPdfModalOpen(false)} />
+
+      {/* Fullscreen Sandbox Modal for Electrical Academy v2 */}
+      <FullscreenLabModal
+        open={electricalModalOpen}
+        onClose={handleCloseElectricalModal}
+        lab={ELECTRICAL_ACADEMY_LAB}
+      />
     </div>
   );
 }

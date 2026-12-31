@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Industrial LOTO Safety Lockout Tagout Kit">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="redBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="55%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="45%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)"/>
+
+  <!-- 1. Safety Padlock (Left) -->
+  <g transform="translate(88, 128)" filter="url(#shadow)">
+    <!-- Steel Shackle -->
+    <path d="M 52 132 L 52 72 C 52 24, 148 24, 148 72 L 148 132" fill="none" stroke="url(#steel)" stroke-width="24" stroke-linecap="round"/>
+    <!-- Lock Body -->
+    <rect x="20" y="122" width="160" height="192" rx="18" fill="url(#redBody)" stroke="#7f1d1d" stroke-width="2"/>
+    <rect x="34" y="140" width="132" height="156" rx="10" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+    <!-- Padlock Warning Label -->
+    <rect x="42" y="162" width="116" height="92" rx="8" fill="#ffffff"/>
+    <rect x="48" y="168" width="104" height="28" rx="14" fill="#dc2626"/>
+    <text x="100" y="187" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="14">DANGER</text>
+    <text x="100" y="216" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-weight="800" font-size="12">LOCKED OUT</text>
+    <text x="100" y="236" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-weight="700" font-size="10">DO NOT REMOVE</text>
+    <!-- Keyhole Ring -->
+    <circle cx="100" cy="282" r="14" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+    <rect x="97" y="274" width="6" height="16" rx="2" fill="#0f172a"/>
+  </g>
+
+  <!-- 2. Multi-Lock 6-Hole Hasp (Center) -->
+  <g transform="translate(310, 108)" filter="url(#shadow)">
+    <!-- Steel Jaws -->
+    <path d="M 66 135 C 32 90, 32 34, 88 26 C 144 34, 144 90, 110 135" fill="none" stroke="url(#steel)" stroke-width="18" stroke-linecap="round"/>
+    <!-- Red Vinyl Grip Body -->
+    <rect x="28" y="128" width="120" height="210" rx="22" fill="url(#redBody)" stroke="#7f1d1d" stroke-width="2"/>
+    <!-- 6 Lock Holes -->
+    <circle cx="60" cy="176" r="15" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="2.5"/>
+    <circle cx="116" cy="176" r="15" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="2.5"/>
+    <circle cx="60" cy="232" r="15" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="2.5"/>
+    <circle cx="116" cy="232" r="15" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="2.5"/>
+    <circle cx="60" cy="288" r="15" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="2.5"/>
+    <circle cx="116" cy="288" r="15" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="2.5"/>
+    <text x="88" y="366" text-anchor="middle" fill="#334155" font-family="monospace" font-weight="800" font-size="14">6-HOLE HASP</text>
+  </g>
+
+  <!-- 3. OSHA Lockout Tag (Right) -->
+  <g transform="translate(520, 96)" filter="url(#shadow)">
+    <!-- Zip Tie Loop -->
+    <path d="M 96 28 C 96 -12, 134 -12, 134 28" fill="none" stroke="#334155" stroke-width="6"/>
+    <!-- Tag Card -->
+    <polygon points="34,26 158,26 192,62 192,390 0,390 0,62" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+    <!-- Brass Grommet -->
+    <circle cx="96" cy="54" r="14" fill="#e2e8f0" stroke="#b45309" stroke-width="5"/>
+    <!-- OSHA Danger Header -->
+    <rect x="14" y="84" width="164" height="74" rx="8" fill="#0f172a"/>
+    <ellipse cx="96" cy="121" rx="70" ry="26" fill="#dc2626" stroke="#ffffff" stroke-width="3"/>
+    <text x="96" y="130" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="25" letter-spacing="1">DANGER</text>
+    <!-- Body Text -->
+    <text x="96" y="196" text-anchor="middle" fill="#dc2626" font-family="Arial, sans-serif" font-weight="900" font-size="20">DO NOT</text>
+    <text x="96" y="222" text-anchor="middle" fill="#dc2626" font-family="Arial, sans-serif" font-weight="900" font-size="20">OPERATE</text>
+    <line x1="22" y1="242" x2="170" y2="242" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="96" y="268" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-weight="800" font-size="13">ZERO ENERGY CHECK</text>
+    <text x="22" y="302" fill="#475569" font-family="monospace" font-weight="700" font-size="12">NAME: ____________</text>
+    <text x="22" y="330" fill="#475569" font-family="monospace" font-weight="700" font-size="12">DEPT: MAINT TEAM</text>
+    <text x="22" y="358" fill="#475569" font-family="monospace" font-weight="700" font-size="12">DATE: ____________</text>
+  </g>
+
+  <!-- Bottom Caption Strip -->
+  <rect x="88" y="518" width="624" height="44" rx="22" fill="#0f172a"/>
+  <text x="400" y="546" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-weight="800" font-size="16">OSHA 1910.147 · PERSONAL PADLOCK + HASP + DANGER TAG</text>
+</svg>

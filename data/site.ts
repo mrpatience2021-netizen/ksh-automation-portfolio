@@ -90,8 +90,8 @@ export const CORE_CAPABILITIES: CapabilityCard[] = [
     theme: 'blue',
     pills: [
       { label: '22종 시뮬레이터', href: '/plc#simulator', highlight: true },
+      { label: '전기·판넬 v2', href: '/plc#electrical-academy' },
       { label: '3-POU 실기작', href: '/projects' },
-      { label: '트러블슈팅 DB', href: '/plc#troubleshooting' },
     ],
   },
   {

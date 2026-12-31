@@ -36,9 +36,14 @@ export default function FullscreenLabModal({
 
   const resolvedSrc = lab ? `${lab.url}${iframeHash}` : '';
 
+  // Reset loading state only when modal opens or iframe URL actually changes
   useEffect(() => {
     if (!open) return;
     setLoaded(false);
+  }, [open, resolvedSrc]);
+
+  useEffect(() => {
+    if (!open) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -52,7 +57,7 @@ export default function FullscreenLabModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, resolvedSrc, onClose]);
+  }, [open, onClose]);
 
   // Same-origin postMessage bridge between sibling labs inside modal
   useEffect(() => {
