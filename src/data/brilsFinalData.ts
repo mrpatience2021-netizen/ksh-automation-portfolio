@@ -23,11 +23,14 @@ export interface BrilsFinalGalleryItem {
 
 export interface BrilsFinalVideoItem {
   id: string;
+  badge: string;
   title: string;
   subtitle: string;
   duration: string;
   src: string;
   poster?: string;
+  hasAudio?: boolean;
+  timeline?: { time: string; text: string; tone: string }[];
 }
 
 export interface BrilsFinalPouItem {
@@ -289,17 +292,42 @@ export const BRILS_FINAL_GALLERY: BrilsFinalGalleryItem[] = [
 ];
 
 /**
- * 실물 라이브 시연 하이라이트 영상 (720p H.264 faststart · 무음 · 단계별 자막 오버레이 적용)
+ * 실물 라이브 시연 & 발표·Q&A 하이라이트 영상 2편 (역할 분리 · 720p H.264 faststart · 한글 자막 적용)
+ * 1) 발표·실물 시연·즉석 Q&A (58s · 음성 + 한글 자막): 화자·기술 검증 증거
+ * 2) 2×2 단층 연속 팔레타이징 & 4/4 만재 달성 (30s · 무음 2.5×): 기계 동작 순수 증거
  */
 export const BRILS_FINAL_VIDEOS: BrilsFinalVideoItem[] = [
   {
+    id: 'keynote-live-qa',
+    badge: '사람 · 실력 검증 (음성 + 한글 자막)',
+    title: '기업초청 발표 · 불량 선별 연동 · Lua 직접 구현 즉석 Q&A (58초 하이라이트)',
+    subtitle:
+      '듀얼 스크린(웹 발표+3D 트윈) 역발상 기획 브리핑 → 실물 불량품 자동 취출 & "(1)" 재투입 시연 → "팔레타이징 직접 짰냐?" 현장 즉석 질문에 BRILS Lua Column/Row 로직 답변까지 3막 요약본입니다.',
+    duration: '00:58 · 음성+자막 · 720p',
+    src: '/media/brils-final/brils-final-keynote-qa.mp4',
+    poster: '/media/brils-final/poster-keynote-qa.jpg',
+    hasAudio: true,
+    timeline: [
+      { time: '00–12s', text: 'ACT 1 · 듀얼 스크린(발표+3D 트윈) 중소 물류 역발상 기획', tone: 'text-[#2563EB]' },
+      { time: '12–31s', text: 'ACT 2 · 불량품 취출 실린더 자동 반출 & PLC "(1)" 재투입', tone: 'text-[#0284C7]' },
+      { time: '31–59s', text: 'ACT 3 · "직접 짰나요?" 즉석 Q&A — BRILS Lua Row/Col 직접 구현', tone: 'text-emerald-700' },
+    ],
+  },
+  {
     id: 'pallet-2x2-full-demo',
+    badge: '기계 동작 검증 (무음 · 인물 가림 0%)',
     title: '실물 라이브 시연 — 2×2 단층 연속 팔레타이징 & 4/4 만재 달성 ("5" H35)',
     subtitle:
       '12/31 기업초청 당일 실물 연속 구동 — 3번 칸 적재 → 4번째 공급구 투입("(1)") · R04ENCPU 컨베이어/RD77MS2 서보 정렬 → 4번 칸(Tool Y-62/Z+70mm) 안착 및 만재 "5"(H35) 완료 (2.5× 편집)',
-    duration: '00:30 · 2.5× · 720p',
+    duration: '00:30 · 2.5× 무음 · 720p',
     src: '/media/brils-final/brils-final-2x2-full.mp4',
     poster: '/media/brils-final/poster-2x2-full.jpg',
+    hasAudio: false,
+    timeline: [
+      { time: '00–07s', text: 'SLOT 3/4 · Tool Z+70mm 3번 칸 적재 → "2" 완료 회신', tone: 'text-[#2563EB]' },
+      { time: '07–21s', text: 'CYCLE 4 · "(1)" 투입 → R04ENCPU 3-POU · RD77MS2 1단 정렬', tone: 'text-violet-700' },
+      { time: '21–30s', text: 'SLOT 4/4 · Tool Y-62/Z+70mm 마지막 칸 안착 · 만재 "5"(H35)', tone: 'text-emerald-700' },
+    ],
   },
 ];
 

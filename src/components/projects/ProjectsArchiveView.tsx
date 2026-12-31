@@ -208,7 +208,7 @@ export default function ProjectsArchiveView() {
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#2563EB]/80 border border-white/15 text-slate-100 text-xs font-display font-bold transition"
                   >
                     <Film className="w-4 h-4 text-sky-300" />
-                    실물 시연 영상
+                    발표 · 실물 시연 영상 ({BRILS_FINAL_VIDEOS.length}편)
                   </a>
                 )}
                 {certItem && (
@@ -400,104 +400,79 @@ export default function ProjectsArchiveView() {
           </article>
         </section>
 
-        {/* Live Demo Highlight Videos Section (720p H.264 View-Only) */}
+        {/* Live Demo & Keynote Highlight Videos Section (720p H.264 View-Only) */}
         {BRILS_FINAL_VIDEOS.length > 0 && (
           <section id="live-videos" className="scroll-mt-24 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#004ac6] tracking-wider uppercase">
                   <Film className="w-3.5 h-3.5" />
-                  LIVE HARDWARE DEMONSTRATION · 720P HIGHLIGHTS
+                  KEYNOTE Q&amp;A &amp; LIVE HARDWARE DEMO · 720P HIGHLIGHTS
                 </div>
                 <h2 className="font-display text-lg sm:text-xl font-bold text-[#141923] mt-0.5">
-                  실물 라이브 시연 하이라이트 영상 (단계별 공정 자막 편집본)
+                  기업초청 발표 · 즉석 Q&amp;A &amp; 실물 라이브 시연 하이라이트
                 </h2>
               </div>
               <p className="text-xs text-slate-500">
-                실물 MELSEC R04ENCPU · RD77MS2 서보 · BRILS 6축 협동로봇 · OnRobot RG2 연속 구동 기록입니다.
+                한글 자막이 포함되어 무음 환경에서도 즉시 확인할 수 있으며, ①번 영상은 현장 음성(발표·즉석 Q&amp;A)을 함께 제공합니다.
               </p>
             </div>
-            <div
-              className={
-                BRILS_FINAL_VIDEOS.length === 1
-                  ? 'grid grid-cols-1 gap-4'
-                  : 'grid grid-cols-1 lg:grid-cols-2 gap-4'
-              }
-            >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {BRILS_FINAL_VIDEOS.map((vid) => (
                 <article
                   key={vid.id}
-                  className={`rounded-3xl bg-white border border-slate-200/90 hover:border-[#2563EB]/45 overflow-hidden shadow-sm transition ${
-                    BRILS_FINAL_VIDEOS.length === 1
-                      ? 'grid grid-cols-1 lg:grid-cols-12'
-                      : 'flex flex-col'
-                  }`}
+                  className="rounded-3xl bg-white border border-slate-200/90 hover:border-[#2563EB]/45 overflow-hidden shadow-sm transition flex flex-col"
                 >
-                  <div
-                    className={`relative bg-[#0b1120] aspect-video ${
-                      BRILS_FINAL_VIDEOS.length === 1 ? 'lg:col-span-7' : ''
-                    }`}
-                  >
+                  <div className="relative bg-[#0b1120] aspect-video">
                     <video
                       src={vid.src}
                       poster={vid.poster}
                       controls
                       controlsList="nodownload"
                       disablePictureInPicture
-                      muted
-                      loop
+                      muted={!vid.hasAudio}
+                      loop={!vid.hasAudio}
                       playsInline
                       preload="metadata"
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div
-                    className={`p-5 sm:p-6 flex flex-col justify-between gap-4 ${
-                      BRILS_FINAL_VIDEOS.length === 1 ? 'lg:col-span-5' : 'flex-1'
-                    }`}
-                  >
-                    <div className="space-y-3">
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-3.5">
+                    <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#dce9ff] text-[#004ac6] font-mono text-[10.5px] font-bold">
-                          {vid.duration}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                            vid.hasAudio
+                              ? 'bg-[#141923] text-emerald-300'
+                              : 'bg-[#dce9ff] text-[#004ac6]'
+                          }`}
+                        >
+                          {vid.badge}
                         </span>
-                        <span className="font-mono text-[10px] text-slate-500">
-                          VIEW-ONLY · H.264 MUTED
+                        <span className="font-mono text-[10px] font-semibold text-slate-500">
+                          {vid.duration}
                         </span>
                       </div>
                       <div>
-                        <h3 className="font-display text-base sm:text-lg font-bold text-[#141923] leading-snug">
+                        <h3 className="font-display text-sm sm:text-base font-bold text-[#141923] leading-snug">
                           {vid.title}
                         </h3>
-                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">
+                        <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
                           {vid.subtitle}
                         </p>
                       </div>
                     </div>
 
-                    {BRILS_FINAL_VIDEOS.length === 1 && (
-                      <div className="rounded-2xl bg-[#f8f9ff] border border-slate-200/80 p-3.5 space-y-2 text-xs">
-                        <div className="font-mono text-[10px] font-bold text-[#004ac6]">
-                          HIGHLIGHT TIMELINE (2.5×)
-                        </div>
-                        <ul className="space-y-1.5 text-slate-700">
-                          <li className="flex items-start gap-2">
-                            <span className="font-mono text-[10.5px] font-bold text-[#2563EB] shrink-0">00–07s</span>
-                            <span>SLOT 3/4 · Tool Z+70mm 3번 칸 적재 → &quot;2&quot; 완료 회신</span>
-                          </li>
-                          <li className="flex items-start gap-2">
-                            <span className="font-mono text-[10.5px] font-bold text-[#0284C7] shrink-0">07–14s</span>
-                            <span>CYCLE 4 · &quot;(1)&quot; 공급구 자동 투입 · 타워 램프 정상 운전</span>
-                          </li>
-                          <li className="flex items-start gap-2">
-                            <span className="font-mono text-[10.5px] font-bold text-violet-700 shrink-0">14–21s</span>
-                            <span>R04ENCPU 3-POU 시퀀스 · RD77MS2 1단 창고 정밀 정지</span>
-                          </li>
-                          <li className="flex items-start gap-2">
-                            <span className="font-mono text-[10.5px] font-bold text-emerald-700 shrink-0">21–30s</span>
-                            <span>SLOT 4/4 · Tool Y-62/Z+70mm 마지막 칸 안착 · 만재 &quot;5&quot;(H35)</span>
-                          </li>
-                        </ul>
+                    {vid.timeline && vid.timeline.length > 0 && (
+                      <div className="rounded-2xl bg-[#f8f9ff] border border-slate-200/80 p-3 space-y-1.5 text-[11.5px]">
+                        {vid.timeline.map((step) => (
+                          <div key={step.time} className="flex items-start gap-2 text-slate-700">
+                            <span className={`font-mono text-[10.5px] font-bold shrink-0 ${step.tone}`}>
+                              {step.time}
+                            </span>
+                            <span className="leading-snug">{step.text}</span>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
