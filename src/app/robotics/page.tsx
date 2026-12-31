@@ -332,6 +332,33 @@ export default function RoboticsWorkspacePage() {
           </section>
         )}
 
+        {/* BRILS 300H Official Graduation Project Banner */}
+        <section
+          aria-label="브릴스 300H 최종 수료 프로젝트 바로가기"
+          className="mb-4 rounded-2xl bg-gradient-to-r from-[#dce9ff]/85 via-[#edf4ff] to-[#e9ddff]/70 border border-[#2563EB]/30 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#141923] text-white font-bold">
+                2026.12.31 공식 수료 · 300H
+              </span>
+              <span className="text-[#004ac6] font-bold">
+                R04ENCPU 3-POU 95 Rung · BRILS v5.0 Lua · TCP 5010
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-display font-bold text-[#141923] truncate">
+              중소 프랜차이즈 물류센터 컨베이어 출고 자동화 시스템 — 최종 발표 덱 · 구조도 · 래더 · 수료증
+            </p>
+          </div>
+          <Link
+            href="/projects"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#004ac6] text-white text-xs font-display font-bold shadow-sm transition shrink-0"
+          >
+            <span>자동화 프로젝트 보기</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </section>
+
         {/* Dedicated BRILS Songdo HQ Field Visit Visual Teaser Card (Zero-People Robot Trio) */}
         <section
           aria-label="브릴스 송도 본사 현장 견학 아카이브 티저"

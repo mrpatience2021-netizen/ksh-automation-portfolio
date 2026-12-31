@@ -33,9 +33,12 @@ export default function SiteHeader() {
         </div>
 
         {/* Desktop Navigation */}
-        <nav aria-label="주 메뉴" className="hidden md:flex items-center gap-7">
+        <nav aria-label="주 메뉴" className="hidden md:flex items-center gap-6">
           {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isActive =
+              pathname === item.href ||
+              pathname.startsWith(`${item.href}/`) ||
+              (item.key === 'projects' && pathname === '/brils-final');
             return (
               <Link
                 key={item.href}
@@ -98,7 +101,9 @@ export default function SiteHeader() {
             허브 홈 (/)
           </Link>
           {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              pathname === item.href ||
+              (item.key === 'projects' && pathname === '/brils-final');
             return (
               <Link
                 key={item.href}

@@ -29,22 +29,22 @@ export const PROFILE_IDENTITY = {
   languages: '비즈니스 영어 · 베트남어 회화',
   phone: '010-6467-8463',
   email: 'mr_patience@naver.com',
-  experienceTotal: '해외 4개국 12년+ 현장 PM + 자동화 집중 (2026.10~12)',
+  experienceTotal: '해외 4개국 12년+ 현장 PM + 협동로봇·PLC 자동화 300H 수료',
   training: {
     courseTitle: '브릴스(BRILS) 협동로봇 제어 자동화 테크니션 과정',
-    periodShort: '2026.10 ~ 2026.12 (3개월 집중)',
-    periodWithStatus: '2026.10 ~ 2026.12 (3개월 집중 · 수료 예정)',
+    periodShort: '2026.10.27 ~ 2026.12.31 (3개월 · 300H)',
+    periodWithStatus: '2026.10.27 ~ 2026.12.31 (3개월 · 300H 공식 수료)',
     org: '대한상공회의소 충남인력개발원',
   },
   /** 상단 KPI 3칸 ('기술 2 + 현장 1' 구조) — 프로필·홈·PDF 요약본 공통 사용 */
   kpiMetrics: [
     {
       id: 'tech-stack',
-      kicker: 'CORE TECH',
+      kicker: 'CORE TECH · 300H 수료',
       value: 'BRILS · ROS 2 · PLC',
-      label: '협동로봇 실물 제어 · RViz2/MoveIt 2 · I/O 연동',
-      sublabel: '2026.10 ~ 2026.12 (3개월 집중)',
-      href: '/profile#core-skills',
+      label: 'R04ENCPU 3-POU · TCP 5010 · BRILS v5.0 실기 완성',
+      sublabel: '2026.10.27 ~ 2026.12.31 (300H 공식 수료 · 제 T2026023-002 호)',
+      href: '/projects',
       icon: 'cpu',
     },
     {
@@ -52,7 +52,7 @@ export const PROFILE_IDENTITY = {
       kicker: 'AX·DX WEB TOOLS',
       value: '자체 구축 웹 툴 4종',
       label: 'AutoOps Tower · 3D 로보틱스 랩 · BRILS 워크벤치 · PLC 시뮬레이터',
-      sublabel: '디지털 트윈 관제탑 · 16종 레시피 · 204 API · 18종 래더',
+      sublabel: '디지털 트윈 관제탑 · 22종 레시피 · 204 API · 22종 PLC 래더',
       href: '/ai#auto-ops-tower',
       icon: 'layers',
     },

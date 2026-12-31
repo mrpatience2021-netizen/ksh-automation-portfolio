@@ -49,6 +49,8 @@ for (const rel of pageFiles) {
 const routeComponentDirs = {
   '/': ['src/app/page.tsx'],
   '/profile': ['src/app/profile/page.tsx', ...walkFiles('src/components/profile', ['.tsx'])],
+  '/projects': ['src/app/projects/page.tsx', ...walkFiles('src/components/projects', ['.tsx'])],
+  '/brils-final': ['src/app/brils-final/page.tsx', ...walkFiles('src/components/projects', ['.tsx'])],
   '/plc': ['src/app/plc/page.tsx', ...walkFiles('src/components/plc', ['.tsx'])],
   '/robotics': ['src/app/robotics/page.tsx', ...walkFiles('src/components/robotics', ['.tsx'])],
   '/ai': ['src/app/ai/page.tsx', ...walkFiles('src/components/ai', ['.tsx'])],
@@ -77,6 +79,7 @@ for (const [route, files] of Object.entries(routeComponentDirs)) {
 const dataFiles = [
   'data/site.ts',
   'src/data/profileData.ts',
+  'src/data/brilsFinalData.ts',
   'src/data/plcData.ts',
   'src/data/roboticsData.ts',
   'src/data/aiData.ts',

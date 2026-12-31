@@ -197,15 +197,15 @@ export const CUSTOM_TOOLS_ARCHIVE: CustomToolProject[] = [
   {
     id: 'melsec-plc-hub',
     badge: 'LIVE ENGINEERING TOOL',
-    status: '운영 중 · v1.5',
-    title: 'MELSEC PLC 18종 학습 허브 & 현장 CS 툴킷',
+    status: '운영 중 · v2.0',
+    title: 'MELSEC PLC 22종 학습 허브 & 현장 CS 툴킷',
     summary:
-      '실물 PLC 장비 없이도 브라우저에서 50ms 스캔 주기로 18종 실전 래더(자기유지·정역 인터록·K1Y20 다단 출력·ZCP·스텝 시퀀스)를 직접 조작·검증하고 현장 트러블슈팅 DB와 PDF 교본을 즉시 조회하는 엔지니어링 웹앱.',
+      '실물 PLC 장비 없이도 브라우저에서 50ms 스캔 주기로 22종 실전 래더(공통 기초·교안 교정·중소 M릴레이 vs 대형 D스텝)를 좌 래더/우 제어반으로 조작·검증하고 6단계 시운전 체크리스트와 트러블슈팅 DB를 즉시 조회하는 엔지니어링 웹앱.',
     stack: ['Next.js 15', 'TypeScript', '50ms Scan Engine', 'SVG Ladder Renderer', 'Tailwind CSS'],
     features: [
-      '18종 실전 래더 인터랙티브 시뮬레이터 & 실시간 디바이스 모니터(X/Y/M/T/C/D)',
+      '22종 실전 래더 인터랙티브 시뮬레이터 & 실시간 디바이스 모니터(X/Y/M/T/C/D)',
       'K1Y20 4-Bit 바이너리 ↔ 10진수 ↔ FR-E700 7단 속도 변환기',
-      '증상별 현장 트러블슈팅 DB · AI 정밀 진단 프롬프트 · 내장 PDF 교본 뷰어',
+      '증상별 현장 트러블슈팅 DB · Q vs A 교본 · 6단계 시운전 체크리스트',
     ],
     href: '/plc',
     hrefLabel: 'PLC 랩에서 직접 실행하기',

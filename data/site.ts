@@ -3,7 +3,7 @@ import { PROFILE_IDENTITY } from '@/data/profileIdentity';
 export interface NavItem {
   label: string;
   href: string;
-  key: 'profile' | 'plc' | 'robotics' | 'ai';
+  key: 'profile' | 'projects' | 'plc' | 'robotics' | 'ai';
 }
 
 export interface HeroMetric {
@@ -50,6 +50,7 @@ export const SITE_META = {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: '프로필', href: '/profile', key: 'profile' },
+  { label: '자동화 프로젝트', href: '/projects', key: 'projects' },
   { label: '로보틱스', href: '/robotics', key: 'robotics' },
   { label: 'PLC 랩', href: '/plc', key: 'plc' },
   { label: 'AX·DX 빌드', href: '/ai', key: 'ai' },
@@ -69,27 +70,27 @@ export const CORE_CAPABILITIES: CapabilityCard[] = [
     id: 'robotics',
     indexLabel: '01. 협동로봇 · ROS 2',
     title: 'BRILS & ROS 2',
-    description: 'BRILS 실물 제어 · 16종 레시피 3D 랩 · 워크벤치(.jspf · 204 API) · MoveIt 2',
-    techSpec: 'BRILS LUA · 6-DOF 3D LAB · ROS 2 JAZZY · EKF',
+    description: 'BRILS v5.0 실물 제어 · 300H 물류 자동화 수료작 · 22종 레시피 워크벤치 · 3D 랩',
+    techSpec: 'BRILS LUA v5.0 · 6-DOF 3D LAB · ROS 2 JAZZY · RG2',
     href: '/robotics',
     theme: 'dark',
     pills: [
-      { label: '3D 로보틱스 랩', href: '/robotics#lab-3d', highlight: true },
+      { label: 'BRILS 수료작', href: '/projects', highlight: true },
+      { label: '3D 로보틱스 랩', href: '/robotics#lab-3d' },
       { label: 'BRILS 워크벤치', href: '/robotics#workbench' },
-      { label: '2D 미션 랩', href: '/robotics#mission-lab' },
     ],
   },
   {
     id: 'plc',
-    indexLabel: '02. PLC 연동 기초',
+    indexLabel: '02. PLC · 서보 · 소켓 연동',
     title: 'MELSEC PLC BRIDGE',
-    description: 'MELSEC Q06UDEH 기본 시퀀스 · 로봇-PLC 2-Way I/O 핸드셰이크 · 인버터·HMI 기초',
-    techSpec: 'GX WORKS2/3 기초 · 2-WAY I/O · FR-E700',
+    description: 'MELSEC R04ENCPU 3-POU(95 Rung) · TCP 5010 소켓 핸드셰이크 · Q03UDE 22종 실전 래더',
+    techSpec: 'GX WORKS2/3 · R04ENCPU · TCP 5010 · RD77MS2',
     href: '/plc',
     theme: 'blue',
     pills: [
-      { label: '18종 시뮬레이터', href: '/plc#simulator', highlight: true },
-      { label: 'K1Y20', href: '/plc#binary' },
+      { label: '22종 시뮬레이터', href: '/plc#simulator', highlight: true },
+      { label: '3-POU 실기작', href: '/projects' },
       { label: '트러블슈팅 DB', href: '/plc#troubleshooting' },
     ],
   },

@@ -12,6 +12,8 @@ interface FullscreenLabModalProps {
   labs?: PortableLabConfig[];
   iframeHash?: string;
   onSwitchLab?: (lab: PortableLabConfig, hashOverride?: string) => void;
+  /** true일 때 외부 새 탭·인쇄·저장 버튼 없이 순수 열람 전용 모달로 동작 */
+  viewOnly?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export default function FullscreenLabModal({
   labs,
   iframeHash = '',
   onSwitchLab,
+  viewOnly = false,
 }: FullscreenLabModalProps) {
   const [iframeKey, setIframeKey] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -158,15 +161,17 @@ export default function FullscreenLabModal({
               <span className="hidden lg:inline">초기화</span>
             </button>
 
-            <a
-              href={resolvedSrc}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-blue-600 text-white text-[11px] font-semibold shadow-sm transition"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">새 탭 전체화면</span>
-            </a>
+            {!viewOnly && (
+              <a
+                href={resolvedSrc}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-blue-600 text-white text-[11px] font-semibold shadow-sm transition"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">새 탭 전체화면</span>
+              </a>
+            )}
 
             <button
               type="button"
@@ -186,7 +191,7 @@ export default function FullscreenLabModal({
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#080b12] text-slate-300">
               <div className="w-9 h-9 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin" />
               <div className="font-mono text-xs text-sky-300 font-semibold">
-                {lab.shortLabel} 워크벤치를 불러오는 중입니다...
+                {lab.shortLabel} {viewOnly ? '자료를 불러오는 중입니다...' : '워크벤치를 불러오는 중입니다...'}
               </div>
             </div>
           )}

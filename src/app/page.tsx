@@ -205,7 +205,7 @@ export default function HomePage() {
                       <path d="M 30 100 A 70 70 0 0 1 170 100" stroke="#2563eb" strokeDasharray="140 200" strokeLinecap="round" strokeWidth="6" />
                       <circle cx="100" cy="100" r="50" stroke="#004ac6" strokeWidth="1.5" />
                       <text fill="#004ac6" fontFamily="monospace" fontSize="18" fontWeight="700" textAnchor="middle" x="100" y="94">
-                        18
+                        22
                       </text>
                       <text fill="#475569" fontFamily="monospace" fontSize="10" letterSpacing="0.1em" textAnchor="middle" x="100" y="112">
                         SEQ STEP

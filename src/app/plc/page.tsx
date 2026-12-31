@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   Activity,
   AlertTriangle,
+  ArrowUpRight,
   BookOpen,
   Calculator,
   ChevronLeft,
@@ -265,6 +267,33 @@ export default function PlcLabPage() {
           subtitle="공식 매뉴얼(SH-080809)과 교육장 실물 설비(Q03UDE · GX Works2 · Ethernet Direct) 기준으로 구축한 22종 마스터 시뮬레이터(공통 기초 · 교수 교안 교정 · 중소 M릴레이 vs 대형 D스텝), Q vs A · 슬롯·극성 교본, 6단계 시운전 체크리스트 허브입니다."
           rightBadge="Q03UDE · GX Works2 · 22 Master Circuits · 6-Phase SOP"
         />
+
+        {/* Final R04ENCPU 3-POU 95 Rung Graduation Project Banner */}
+        <section
+          aria-label="MELSEC R04ENCPU 최종 실기 프로젝트 바로가기"
+          className="mb-4 rounded-2xl bg-gradient-to-r from-[#dce9ff]/85 via-[#edf4ff] to-[#e9ddff]/70 border border-[#2563EB]/30 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#141923] text-white font-bold">
+                2026.12.31 실물 완성 · 3-POU 95 Rung
+              </span>
+              <span className="text-[#004ac6] font-bold">
+                MELSEC R04ENCPU (.3.37:5010) · RD77MS2 서보 · BRILS TCP 소켓
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-display font-bold text-[#141923] truncate">
+              로봇-PLC_1팀 최종.gx3 역컴파일 시각 래더 매뉴얼 · 전체 구조도 · 22대 트러블슈팅 DB
+            </p>
+          </div>
+          <Link
+            href="/projects"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#004ac6] text-white text-xs font-display font-bold shadow-sm transition shrink-0"
+          >
+            <span>최종 프로젝트 보기</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </section>
 
         {/* ===================================================================
             PRIMARY NAVIGATION: 3-PILLAR SWITCHER (Lab · Reference · Field Log)

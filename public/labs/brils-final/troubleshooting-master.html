@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLC × BRILS 22대 실패·에러 트러블슈팅 마스터 노트 (Day 1 → v6.1 실기 돌파!)</title>
+<style>
+  :root{
+    --bg:#0b1120; --card:#101a30; --card2:#162442; --line:rgba(148,163,184,.18);
+    --ink:#f8fafc; --muted:#94a3b8; --blue:#38bdf8; --emerald:#10b981;
+    --amber:#f59e0b; --rose:#f43f5e; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Pretendard","Apple SD Gothic Neo",sans-serif;line-height:1.58;overflow-x:hidden}
+  .bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .bg-glow::before,.bg-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(100px);opacity:.18}
+  .bg-glow::before{width:520px;height:520px;background:#2563eb;top:-150px;left:-100px}
+  .bg-glow::after{width:480px;height:480px;background:#059669;bottom:-150px;right:-100px}
+
+  header{position:relative;z-index:10;padding:32px 24px 26px;background:linear-gradient(135deg,rgba(20,25,35,.98),rgba(28,38,56,.96),rgba(33,49,69,.94));border-bottom:1px solid var(--line)}
+  .wrap{max-width:1240px;margin:0 auto;position:relative;z-index:10}
+  .top-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px}
+  .eyebrow{display:inline-block;padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.05em;background:rgba(16,185,129,.22);color:#6ee7b7;border:1px solid rgba(16,185,129,.42);margin-bottom:10px}
+  h1{font-size:clamp(24px,3.2vw,35px);font-weight:900;letter-spacing:-0.025em;line-height:1.2}
+  .lead{color:#cbd5e1;font-size:14px;margin-top:8px;max-width:860px}
+  .btn-print{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;transition:.2s}
+  .btn-print:hover{background:rgba(56,189,248,.28);border-color:var(--blue)}
+
+  main{padding:24px 20px 64px}
+  section{margin-bottom:28px}
+  .sec-title{font-size:18px;font-weight:900;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .sec-title .num{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;font-size:12px;padding:3px 9px;border-radius:999px}
+
+  /* 5-Step Evolution Timeline */
+  .timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:11px}
+  @media(max-width:1080px){.timeline{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.timeline{grid-template-columns:1fr}}
+  .t-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;position:relative;overflow:hidden;transition:.25s}
+  .t-card:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 12px 26px rgba(0,0,0,.35)}
+  .t-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--accent,var(--blue))}
+  .t-step{font-size:10.8px;font-weight:900;color:var(--accent,var(--blue));letter-spacing:.05em;margin-bottom:5px}
+  .t-card h3{font-size:14.5px;font-weight:900;margin-bottom:6px}
+  .t-card p{font-size:12.2px;color:var(--muted)}
+
+  /* Live Comparison Widget */
+  .cmp-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+  @media(max-width:860px){.cmp-grid{grid-template-columns:1fr}}
+  .sim-panel{background:#091022;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .sim-panel.old{border-top:3px solid var(--amber)}
+  .sim-panel.pro{border-top:3px solid var(--blue)}
+  .sim-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;font-size:13.2px}
+  .lane{position:relative;height:42px;background:rgba(255,255,255,.04);border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 12px;overflow:hidden;margin-bottom:10px}
+  .ping-dot{position:absolute;width:12px;height:12px;border-radius:50%;top:15px;opacity:0}
+  .ping-dot.waste{background:var(--amber);box-shadow:0 0 12px var(--amber);animation:wasteFly .75s linear forwards}
+  .ping-dot.event{background:var(--emerald);box-shadow:0 0 14px var(--emerald);animation:eventFly .45s ease-out forwards}
+  @keyframes wasteFly{0%{left:80px;opacity:1}100%{left:calc(100% - 95px);opacity:.2}}
+  @keyframes eventFly{0%{left:calc(100% - 95px);opacity:1;transform:scale(1.2)}100%{left:80px;opacity:1;transform:scale(1)}}
+  .stat-row{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-family:Consolas,monospace}
+  .stat-pill{padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .cbtn{border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;padding:7px 14px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;transition:.2s}
+  .cbtn:hover{background:rgba(56,189,248,.22);border-color:var(--blue)}
+  .cbtn.green{background:linear-gradient(135deg,#059669,#10b981);border-color:transparent}
+  .twist-banner{margin-top:14px;padding:12px 15px;border-radius:10px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.4);font-size:13px;color:#ede9fe}
+
+  /* Filter Bar */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .pills{display:flex;flex-wrap:wrap;gap:7px}
+  .pill{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:800;cursor:pointer;transition:.2s}
+  .pill:hover{color:#fff;border-color:var(--blue)}
+  .pill.active{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border-color:transparent}
+  .pill.live-pill.active{background:linear-gradient(135deg,#7c3aed,#10b981)}
+  .search-input{background:var(--card);border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;min-width:250px;outline:none}
+  .search-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+
+  /* Error Cards */
+  .cards{display:grid;grid-template-columns:1fr;gap:14px}
+  .ecard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.25s;animation:fadeUp .35s ease both}
+  .ecard.is-new{border-color:rgba(167,139,250,.45);box-shadow:0 0 0 1px rgba(167,139,250,.15)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .ecard:hover{border-color:rgba(56,189,248,.5)}
+  .ehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:rgba(255,255,255,.03);border-bottom:1px solid var(--line)}
+  .etitle{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:900;flex-wrap:wrap}
+  .enum{font-family:Consolas,monospace;font-size:12px;padding:2px 8px;border-radius:6px;background:rgba(56,189,248,.16);color:#7dd3fc}
+  .new-badge{font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#7c3aed,#10b981);color:#fff}
+  .cat{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}
+  .cat.plc-p{background:rgba(59,130,246,.2);color:#93c5fd}
+  .cat.plc-l{background:rgba(245,158,11,.2);color:#fcd34d}
+  .cat.lua{background:rgba(16,185,129,.2);color:#6ee7b7}
+  .ebody{padding:14px 16px;display:grid;gap:12px}
+  .analogy{background:rgba(56,189,248,.09);border-left:3.5px solid var(--blue);padding:9px 12px;border-radius:6px;font-size:13px;color:#e0f2fe}
+  .ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:780px){.ba-grid{grid-template-columns:1fr}}
+  .ba{border-radius:10px;padding:11px 13px;font-size:12.8px}
+  .ba.bad{background:rgba(244,63,94,.09);border:1px solid rgba(244,63,94,.28)}
+  .ba.good{background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.3)}
+  .ba-label{font-size:11.5px;font-weight:900;margin-bottom:5px;display:block}
+  .ba.bad .ba-label{color:#fda4af}
+  .ba.good .ba-label{color:#6ee7b7}
+  .mono{font-family:Consolas,"D2Coding",monospace;font-weight:700;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px}
+  .evidence{font-size:11.8px;color:var(--muted);display:flex;align-items:center;gap:6px}
+
+  table.t{width:100%;border-collapse:collapse;font-size:13px}
+  table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+  table.t th{background:rgba(255,255,255,.04);color:#cbd5e1;font-weight:800}
+
+  @media print{
+    body{background:#060b18 !important;-webkit-print-color-adjust:exact}
+    .btn-print,.toolbar{display:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header>
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <span class="eyebrow">ASI 3조 실전 엔지니어링 기록 · DAY 1 → 12/22 양방향 실기 돌파 (v6.1)</span>
+        <h1>🛠️ PLC × BRILS 22대 실패 원인 &amp; 실기 해결 마스터 노트</h1>
+        <p class="lead">초기 소켓 테스트(14건)에 이어, <b>12/21~22 현장 실기 테스트에서 직접 겪고 돌파한 8대 실전 에러(#15~#22: SD1506.1 반전, D2201/D2401 에러코드, BRILS 소켓중복·g_seq_cmd·set_value, 교수 PDF 9대 결함, GXW3 브리지 에러 0x11031F01)</b>까지 전부 기록한 살아있는 엔지니어링 노트입니다.</p>
+      </div>
+      
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. 5-STEP EVOLUTION TIMELINE -->
+  <section>
+    <div class="sec-title"><span class="num">01</span> 한눈에 보는 5단계 진화 연대기 (삽질 → 양방향 실기 돌파!)</div>
+    <div class="timeline">
+      <div class="t-card" style="--accent:#f43f5e">
+        <div class="t-step">PHASE 1 · 기초 소켓 사투</div>
+        <h3>PLC ↔ SocketTest 개통</h3>
+        <p>Q시리즈 혼용, H3200 CPU 정지, K2/K3 불일치, MOV K0 누락 등 7대 장애 격파 후 첫 양방향 성공!</p>
+      </div>
+      <div class="t-card" style="--accent:#f59e0b">
+        <div class="t-step">PHASE 2 · BRILS 루아 사투</div>
+        <h3>GUI 이동 분리 &amp; 파싱 정돈</h3>
+        <p>movej_pose2 지역변수 에러, str_split(".") 와일드카드 함정을 잡아 GUI MoveJ/L 분리 완성!</p>
+      </div>
+      <div class="t-card" style="--accent:#38bdf8">
+        <div class="t-step">PHASE 3 · 정밀 교차 감사</div>
+        <h3>충돌 0% 클린 번지 격리</h3>
+        <p>기존 엑셀(M0~) 전면 충돌 발견 → M500~/D2100~ 격리, D2310 영구백업, 누락 리셋 4건 보완!</p>
+      </div>
+      <div class="t-card" style="--accent:#10b981">
+        <div class="t-step">PHASE 4 · 프로 Mutex 결합</div>
+        <h3>SD1504.1 자동오픈 &amp; Mutex</h3>
+        <p>SD1504.1 자동오픈 + 끊김(↓) 자동복구 + M506~M509 Mutex 상호배제 + 6-POU 모듈화 설계!</p>
+      </div>
+      <div class="t-card" style="--accent:#a78bfa">
+        <div class="t-step">★PHASE 5 · 12/21~22 실기 돌파</div>
+        <h3>양방향 연동 &amp; 직관 M100~</h3>
+        <p>SD1506.1→SM412↑ 실기 반전 성공(D2310=50) + set_value("g_seq_cmd",seq) 돌파로 로봇 실기 투입 성공! D100→M100~M119 직관 전환!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ANIMATED COMPARISON + LIVE HARDWARE TWIST -->
+  <section>
+    <div class="sec-title"><span class="num">02</span> 수신 방식 비교 시뮬레이터 — 이론(SD1506.1) vs 실기 돌파(SM412↑ + Mutex)</div>
+    <div class="cmp-box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <p style="font-size:13.5px;color:#cbd5e1">로봇이 <b>"2"(완료)</b> 를 보냈을 때 <b>SM412(↑) + Mutex(실기 확정!)</b>와 <b>SD1506.1(이론 이벤트)</b>의 동작 원리를 비교합니다.</p>
+        <div style="display:flex;gap:8px">
+          <button class="cbtn green" onclick="sendRobotSignal()">🤖 로봇이 "2" 발사!</button>
+          <button class="cbtn" onclick="resetSim()">↺ 카운터 초기화</button>
+        </div>
+      </div>
+      <div class="cmp-grid">
+        <div class="sim-panel old">
+          <div class="sim-head"><span style="color:#fcd34d">✅ 실기 확정(v5.1): SM412(↑) + M507~509 Mutex</span><span class="mono" style="font-size:11px">우리 R04ENCPU 실물 성공!</span></div>
+          <div class="lane" id="lane-old">
+            <span style="font-size:12px;font-weight:800">🟦 PLC</span>
+            <span style="font-size:11.5px;color:#fcd34d" id="old-msg">1초 상승펄스(SM412↑) + Mutex 안전 수신 대기...</span>
+            <span style="font-size:12px;font-weight:800">🤖 BRILS</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-pill">체크 횟수: <b id="old-waste" style="color:#fcd34d">0</b>회</span>
+            <span class="stat-pill">실기 판정: <b style="color:#6ee7b7">D2310=50("2") · M560=ON 100% 성공!</b></span>
+          </div>
+        </div>
+        <div class="sim-panel pro">
+          <div class="sim-head"><span style="color:#7dd3fc">📘 이론/타 장비: SD1506.1 이벤트 수신</span><span class="mono" style="font-size:11px">실물에서 미동작 확인(#15)</span></div>
+          <div class="lane" id="lane-pro">
+            <span style="font-size:12px;font-weight:800">🟦 PLC</span>
+            <span style="font-size:11.5px;color:#7dd3fc" id="pro-msg">이벤트 플래그(SD1506.1) 대기</span>
+            <span style="font-size:12px;font-weight:800">🤖 BRILS</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-pill">이론 지연: <b style="color:#7dd3fc">~10ms</b> (수신 <b id="pro-rx">0</b>회)</span>
+            <span class="stat-pill">현장 교훈: <b style="color:#fda4af">이론보다 실물 검증이 우선!</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="twist-banner">
+        <b>★ 12/22 현장 실기 반전 교훈 (#15):</b> 매뉴얼과 타 조 성공본에는 <code>SD1506.1</code>이 정석으로 나와 있으나, 실제 우리 <code>R04ENCPU</code>에서는 <code>SD1504.1=ON</code> 상태에서도 <code>SD1506.1</code>이 올라오지 않아 수신이 0건이었습니다. Row 12를 <b><code>SD1504.1</code> + <code>┤↑├ SM412</code> + <code>/M507~M509</code> Mutex</b>로 바꾼 순간 <b>즉시 <code>D2310=50("2")</code> &amp; <code>M560=ON</code> 돌파!</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 22 ERROR MASTER LOG -->
+  <section>
+    <div class="sec-title"><span class="num">03</span> 실전 22대 실패·에러 완벽 해부 카드 (카테고리 필터 &amp; 검색)</div>
+    <div class="toolbar">
+      <div class="pills">
+        <button class="pill active" onclick="setFilter('all',this)">전체 보기 (22건)</button>
+        <button class="pill live-pill" onclick="setFilter('new',this)">★ 12/21~22 실기 돌파 (8건)</button>
+        <button class="pill" onclick="setFilter('plc-p',this)">🟦 PLC 파라미터·에러 (7건)</button>
+        <button class="pill" onclick="setFilter('plc-l',this)">⚡ PLC 래더·설계 (8건)</button>
+        <button class="pill" onclick="setFilter('lua',this)">🤖 BRILS Lua·통신 (7건)</button>
+      </div>
+      <input class="search-input" id="q" type="text" placeholder="🔍 검색 (예: SM412, D2201, g_seq_cmd, 0x11031F01, M20)" oninput="renderCards()">
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- 4. QUICK REFERENCE TABLE -->
+  <section>
+    <div class="sec-title"><span class="num">04</span> 현장에서 10초 만에 보는 핵심 모니터 주소 &amp; 실기 검증 체크 6원칙</div>
+    <div class="cmp-box">
+      <table class="t">
+        <thead><tr><th>확인할 주소 / 화면</th><th>정상 상태 (12/22 실기 검증값)</th><th>이상 시 1초 원인 판별</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">SD1504.1 / M550</td><td>로봇 Play 시 <b>ON</b></td><td>OFF면 IP(.3.34/.3.20)·Unpassive 5010·PC SocketTest 점유·PLC RESET 확인</td></tr>
+          <tr><td class="mono">D2101 / D2201 / D2401 / D2601 ★</td><td>전부 <b>0</b> (Hex 확인!)</td><td><b>에러코드는 +0이 아니라 +1 워드!</b> 0이 아닌 16진수면 해당 소켓 명령 에러</td></tr>
+          <tr><td class="mono">D2310 (★영구 백업)</td><td><b>50("2") / 51("3") / 57("9")</b></td><td>D2300/2301/2305는 0.001초 만에 0으로 클리어되므로 반드시 D2310과 M560/561/562 확인!</td></tr>
+          <tr><td class="mono">D2500 / D2501~2502</td><td><b>3 / "(1" + ")"</b></td><td>괄호 "( )" 3바이트(K3)가 맞는지 + M502는 상승펄스이므로 매번 OFF→ON 확인!</td></tr>
+          <tr><td><b>BR_Studio [로그] 탭</b></td><td><span class="mono">SOCK_OPEN_OK → {Missing data} → data:1.000000 → seq:1.000000 → CHECK_G:1.000000</span></td><td>seq는 떴는데 If 안 들어가면 <code>set_value("g_seq_cmd", seq)</code> 누락 또는 변수타입 확인!</td></tr>
+          <tr><td><b>GXW3 변환 에러 0x11031F01</b></td><td><b>Error: 0, Warning: 0</b></td><td>OR 병렬 아랫줄에 우회 가로선이 관통했는지 확인 → <code>Ctrl+F9</code>로 가로선 삭제!</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const ERRORS = [
+  // ===== NEW 8 LIVE-LAB BREAKTHROUGH CASES (#15 ~ #22) =====
+  {
+    id:'22', isNew:true, cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'GX Works3 브리지 회로 변환 에러(0x11031F01) & D100 숫자 스텝 가독성 저하',
+    analogy:'갈림길(OR 병렬) 아랫줄에 금지된 가로 지름길이 뚫려 컴파일러가 거부했고, D100 암호 숫자는 모니터에서 무슨 공정인지 안 보였습니다.',
+    bad:'RUNG 1-02에서 M603 아래 가로선이 X3B/M302를 우회 관통 → 0x11031F01 변환 에러! / D100=K85 숫자 스텝 방식은 F3 모니터 직관성 최악',
+    good:'우회 가로선 2칸을 Ctrl+F9(가로선 삭제)로 제거해 Error:0 해결 + D100 완전 폐기 → 파란불 1개로 즉시 보이는 직관형 M100~M119 체인(v6.1) 전환!',
+    ev:'12/21 GXW3 01_SAFETY_MODE 실화면 캡처 + v6.1 41Rung 자동검수 PASS'
+  },
+  {
+    id:'21', isNew:true, cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'GXW3 Local/Global Label 함정 · 메뉴명(Import from File) 혼선 · 한글 경로 파일 열기 실패',
+    analogy:'혼자만 보는 메모장(Local Label)에 적어서 다른 방(POU)에서 못 읽고, 주소 칸(Assign)을 숨겨둔 채 저장해 실린더가 안 움직이는 함정입니다.',
+    bad:'Local Label에 I/O 등록(타 POU 참조 불가) + Global Label Show Details(>>) 미클릭으로 Assign 누락 + GXW2 메뉴명 혼동 + 깊은 한글 폴더 경로 Unable to open 오류',
+    good:'방식 A(Common Device Comment + 직접 X/Y/M/D) 채택! 공식 메뉴는 [Edit]→[Import from File]이며, HTML [1클릭 Ctrl+V 블록 복붙]으로 포맷·경로 오류 영구 제거!',
+    ev:'12/21 GXW3 영문판 실화면 3장 + GX Works3 Operating Manual 검증'
+  },
+  {
+    id:'20', isNew:true, cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'교수 38p PDF 9대 결함 & Process.csv 수동 JOG 자폭 버그(LDI M3 → OUT M20~M38)',
+    analogy:'수동 스위치를 켜는 순간 PLC가 매 0.001초마다 HMI 수동 버튼을 스스로 꺼버리는 자폭 회로 + 정상 운전 중 빨간불이 켜지는 배선 반전입니다.',
+    bad:'LDI M3 → OUT M20~M38로 수동 JOG 먹통 + ANI 오타 3건 + 가공모터솔/가공모터 불일치 + 서보(RD77MS2) 누락 + 타워램프 Y4F(적)/Y51(녹) 반전 + 지멘스 TON 문법 + 스캔 데드락',
+    good:'M20~M38은 PLC 읽기 전용(HMI 램프는 Y40~Y52 직접 참조), 원점복귀 M41~M45 분리, 6개월반 실가동 RD77MS2(U0A) 1단 적재 + 금속 0.4초 판별 + POU 06 단일출력부 완성!',
+    ev:'12/21 Process.csv + 38p PDF + 6개월반 .gx3 교차 포렌식 감사'
+  },
+  {
+    id:'19', isNew:true, cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'★실기 양방향 돌파★ seq:1.000000 수신했는데 파랑 If 블록 그냥 통과 (set_value 누락 & g_ 변수명)',
+    analogy:'전화(소켓)로 "1번 작업해!"라고 분명히 받았는데, 공용 칠판(g_seq_cmd)에 안 옮겨 적어서 If 블록이 빈 칠판만 보고 지나간 겁니다.',
+    bad:'Script 3 내부 변수 seq에는 1.000000이 찍혔으나 set_value("g_seq_cmd", seq) 누락 또는 seq_cmd(g_ 누락) 불일치 → 3초 뒤 바로 {Missing data}로 복귀!',
+    good:'Script 3 끝에 set_value("g_seq_cmd", seq) + log("CHECK_G", get_value("g_seq_cmd")) 추가 & If 조건 get_value("g_seq_cmd") == 1 (숫자!) → 로봇 투입 실기 동작 100% 성공!',
+    ev:'12/22 BR_Studio 실기 로그(seq:1.000000) & PLC M502 실기 동작 돌파 확인!'
+  },
+  {
+    id:'18', isNew:true, cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'BR_Studio 비검증 string.gsub/string.find 의존 & 빈 수신 로그 누락 → 강사 네이티브 원복',
+    analogy:'로봇이 못 알아먹는 외래어(표준 Lua 정규식)를 섞어 쓰고, 대기 중 로그를 빼서 살아있는지 죽었는지 깜깜했던 상태입니다.',
+    bad:'표준 Lua string.gsub/string.find 사용 + if cmd=="" 분기에 로그 없음 + SUFFIX=""로 바꾸려다 200바이트 대기 타임아웃 리스크 발생',
+    good:'강사 최종본(대한상공회의소 소켓통신 스트링 프로토콜.txt) 네이티브 함수 100% 적용: socket_read_string(200,"(",")","sock1",3000) + log("{Missing data}") + str_split(cmd,",") + tonumber(data[1])!',
+    ev:'12/22 강사 원본 .txt 2종 교차 검증 + BR_Studio 실기 로그 확인'
+  },
+  {
+    id:'17', isNew:true, cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'BRILS 프로그램 강제 정지(Stop) 후 재실행 시 "소켓 이름이 이미 있음" 경고',
+    analogy:'통화 버튼을 안 끊고(Stop) 바로 다시 전화를 거니, "sock1 회선이 아직 열려 있습니다"라며 새 연결을 막은 겁니다.',
+    bad:'이전 실행에서 열린 "sock1" 핸들이 제어기 메모리에 잔류한 채 socket_open(..., "sock1", 3000) 재호출 → 중복 이름 경고',
+    good:'Script 2에서 SOCK_NAME="sock1" 선언 직후 socket_close(SOCK_NAME) + sleep(1000) 선청소 2줄 추가 → 몇 번을 재실행해도 경고 0건!',
+    ev:'12/22 BR_Studio 실기 재실행 테스트 직접 검증'
+  },
+  {
+    id:'16', isNew:true, cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'SP.SOCRCV / SP.SOCSND 에러코드 번지 착각 (D2200/D2400 → 진짜 에러는 +1 워드 D2201/D2401!)',
+    analogy:'성적표 1페이지(표지 D2200)만 보고 "0점이네, 에러 없네!" 착각했는데, 진짜 점수(에러코드)는 2페이지(D2201)에 적혀 있던 격입니다.',
+    bad:'제어데이터 첫 워드 s2+0(D2100/D2200/D2400/D2600)이 0인 것만 보고 정상으로 오판',
+    good:'미쓰비시 iQ-R 매뉴얼 기준 완료 상태(에러코드)는 s2+1(D2101 / D2201 / D2401 / D2601)! 트러블슈팅 시 반드시 +1 워드를 16진수(Hex)로 모니터링!',
+    ev:'12/22 MELSEC iQ-R SP.SOCRCV/SOCSND 매뉴얼 재검증 + Batch Monitor D2400/D2401=0 확인'
+  },
+  {
+    id:'15', isNew:true, cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'★실기 반전 돌파★ R04ENCPU 실물에서 SD1506.1 미동작 → SM412(↑) + Mutex 전환 즉시 "2" 수신 성공!',
+    analogy:'현관 벨(SD1506.1)이 고장 나서 안 울리는데 계속 벨만 기다리다 택배를 못 받았고, 1초마다 문 확인(SM412↑)으로 바꾸자마자 바로 택배("2")를 받은 격입니다.',
+    bad:'로봇이 SocketTest Server에는 "2"를 정상 송신하고 PLC SD1504.1=ON인데도, PLC SD1506.1이 안 올라와 D2310=0 지속',
+    good:'ProgPou Rung 6(Row 12)의 SD1506.1을 Shift+F7 SM412(↑)로 교체한 즉시 D2310=50("2") & SET M560=ON 완벽 수신! (Unpassive 5010 유지)',
+    ev:'12/22 PC-PLC소켓테스트.gx3 실물 모니터 캡처 (D2310=50 String "2", M560=ON)'
+  },
+
+  // ===== ORIGINAL 14 CASES (#01 ~ #14) =====
+  {
+    id:'14', cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'BR_Studio 글로벌 변수 미등록 / If 조건문 get_value() 누락 & 모션 동시 테스트 혼선',
+    analogy:'공용 칠판(글로벌 변수)을 안 걸어두고 거기에 숫자를 적으려 하니, If 블록이 아무리 봐도 빈 벽만 보게 됩니다.',
+    bad:'[변수→글로벌]에 g_seq_cmd(Number,-1) 미등록 / If 조건에 get_value() 누락 / 모션+소켓 한 번에 돌려서 원인 미궁',
+    good:'[글로벌 변수] g_seq_cmd(Number,-1), g_place_cnt(Number,0·유지) 등록 + If 조건은 반드시 get_value("g_seq_cmd")==1 (상세 돌파는 #19 참고!)',
+    ev:'BRILS Workbench MODE 03 + 12/22 실기 검증'
+  },
+  {
+    id:'13', cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'socket_read_string(200, "(", ")", ...) 괄호 프레임 누락',
+    analogy:'로봇은 괄호 봉투 "( )" 에 담긴 편지만 꺼내 보는데, PLC가 알맹이 "1" 만 던지면 평생 안 온 줄 알고 기다립니다.',
+    bad:'PLC가 괄호 없이 "1"(K1)만 송신 → 로봇 {Missing data} 무한 대기',
+    good:'PLC는 무조건 3바이트 "(1)"/"(2)"/"(0)" (MOV K3 D2500 + $MOV "(1)" D2501) 송신! 로봇은 RECV_PREFIX="(", RECV_SUFFIX=")" 고정!',
+    ev:'브릴스 강사 원본 .txt + 12/22 PLC D2500=3, D2501="(1", D2502=")" 실기 수신 확인'
+  },
+  {
+    id:'12', cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'str_split(cmd, ".") 점(.) 정규식 와일드카드 함정 & tonumber() 누락',
+    analogy:'Lua에서 마침표(.)는 "모든 글자"를 지우는 만능 지우개라서, 구분자로 쓰면 숫자까지 통째로 날아갈 위험이 있습니다.',
+    bad:'str_split(cmd, ".") 사용 또는 tonumber() 누락(문자 "1" == 숫자 1 비교 실패) + 블록 간 SOCK_NAME 소실',
+    good:'구분자는 반드시 쉼표 str_split(cmd, ",") → tonumber(data[1])로 숫자 변환 → set_value("g_seq_cmd", seq)!',
+    ev:'DUCO Core 공식 매뉴얼 + 강사 원본 스트링 프로토콜.txt 검증'
+  },
+  {
+    id:'11', cat:'lua', catLabel:'BRILS Lua·통신',
+    title:'BR_Studio 실기에서 Lua movej_pose2(home_3) / movel 지역변수 참조 에러',
+    analogy:'블록 탭에 저장해 둔 티칭 좌표를 Lua 코드로 직접 부르면 BR_Studio 문법 체계가 못 알아먹고 멈춥니다.',
+    bad:'Script 블록 안에 movej_pose2(home_3, 0.5, 0.5) 및 get_tcp_pose() 선행 이동 작성 → 접속 전/직후 런타임 에러',
+    good:'고정 7점 이동은 전부 BR_Studio 청록색 GUI MoveJ/MoveL 블록으로 분리! Lua는 소켓·그리퍼·2×2×2 좌표계산만 전담!',
+    ev:'현장 BR_Studio 실기 테스트 직접 확인'
+  },
+  {
+    id:'10', cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'무방비 폴링의 충돌 → SD1504.1 자동오픈 + 끊김(↓) 자동복구 + Mutex(M506~M509) 진화',
+    analogy:'오픈·수신·송신·종료 직원이 서로 눈치 없이 동시에 전화기를 들면 꼬이지만, 출입증(Mutex)을 돌리면 충돌이 0%가 됩니다.',
+    bad:'수동 M500 오픈 필요 + 연결 끊겨도 M550이 계속 ON + 송수신 동시 실행 충돌',
+    good:'v5.1 최종: /SD1504.1 자동오픈 + SD1504.1↓ 끊김 자동복구 + M506~M509 Mutex + 실기 검증 SM412(↑) 수신(#15)!',
+    ev:'SocketTest V1.0.gx3 + 12/22 PC-PLC소켓테스트.gx3 실기 검증'
+  },
+  {
+    id:'09', cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'기존 6개월반 프로젝트 엑셀(COMMENT_20260622)과 M0~M206 / D0~D100 전면 번지 충돌',
+    analogy:'소켓 테스트용으로 잡은 사물함 번호(M0, M50, M60, D100)가 이미 본공정 실린더·서보가 쓰고 있던 번호였습니다.',
+    bad:'소켓 번지로 M0/M2/M3/M50/M60/M100/M200/D100 사용 → 본공정 합체 시 100% 오동작',
+    good:'소켓 전용 클린 번지대 M502~M585 / D2100~D2601 으로 완전 격리 (기존 공정/서보와 충돌 0건 자동 검수 완료)!',
+    ev:'COMMENT_20260622_IO_전체분류.xlsx 직접 파싱 대조'
+  },
+  {
+    id:'08', cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'수신 버퍼 즉시 클리어 착시 ("데이터가 안 들어왔나?" 오해) + 누락 리셋 4건',
+    analogy:'택배 받자마자 0.001초 만에 상자를 치워버려서(MOV K0 D2301), CCTV로 보면 택배가 안 온 것처럼 보인 겁니다.',
+    bad:'D2301/D2305가 같은 스캔에 0이 되어 모니터 착시 발생 + "3" 수신 시 M560 미해제, 리셋/종료 시 M561/M562 누락',
+    good:'Rung 9에 영구 백업 MOV D2305 D2310 추가(50/51/57 영구 표시!) + 누락 리셋 4건 반영!',
+    ev:'12/22 실기 모니터 D2310=50("2") 영구 유지 확인'
+  },
+  {
+    id:'07', cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'GX Works3 문법 불가 (가로 직렬 MOV -> SP.SOCCLOSE · M3 A접점 · 오픈 에러 인터록 누락)',
+    analogy:'고속도로 차선을 가로로 막고 명령어를 이어 붙인 격이라 GX Works3 컴파일러가 거부합니다.',
+    bad:'한 줄에 MOV -> SP.SOCCLOSE 직렬 연결 / M3을 A접점으로 둬 소켓 계속 종료 / M100 단독으로 M50 래치',
+    good:'다중 출력은 무조건 Shift+F9 세로 분기(1줄=1명령어)! 종료는 M503(↑) 상승펄스! 완료 판정은 반드시 M510 & /M511!',
+    ev:'PC-PLC소켓테스트.gx3 실파일 감사'
+  },
+  {
+    id:'06', cat:'plc-l', catLabel:'PLC 래더·설계',
+    title:'송신 줄에 SP.SOCRCV 중복 오타 & 문자열 세팅 순서 누락',
+    analogy:'편지를 보내야 하는데 우체통 대신 수신함을 열고, 편지지($MOV)도 쓰기 전에 봉투만 보낸 격입니다.',
+    bad:'송신 줄에 SP.SOCSND 대신 SP.SOCRCV 입력(SocketTest1.gx3에도 동일 오타), $MOV 없이 실행',
+    good:'래더는 위→아래 순차 실행: MOV K0 D2400 → MOV K3 D2500 → $MOV "(1)" D2501 → 맨 아래 SP.SOCSND 배치!',
+    ev:'구글 닥스 실패 #4 + SocketTest1.gx3 감사'
+  },
+  {
+    id:'05', cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'PC SocketTest 포트 점유 · 잘못된 IP(.55) · 유령 스위치 주소(X18/X1A)',
+    analogy:'한 줄짜리 전화선(Port 5010)에 PC가 통화 중이라 로봇 전화가 통화중 뚝 끊긴 상황입니다.',
+    bad:'PC SocketTest 연결한 채 로봇 실행 / 타 자료 오타 IP(192.168.3.55) ping / 랙에 없는 X18·X1A 사용',
+    good:'테스트 전 PC SocketTest 무조건 Disconnect! IP는 PLC .3.34 / BRILS .3.20 / HMI .3.104, 스위치는 X38(시작)~X3C(자동/수동) 고정!',
+    ev:'실물 IO리스트 사진 + 현장 검증'
+  },
+  {
+    id:'04', cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'제어 데이터 초기화(MOV K0 D2100/D2200/D2400/D2600) 누락',
+    analogy:'전날 에러 메모가 적힌 서류 용지를 안 지우고 그대로 제출해서 매번 반려되는 현상입니다.',
+    bad:'오픈(D100)·수신(D200)만 0 초기화하고 송신(D400)·종료(D600) 초기화를 빼먹음',
+    good:'OPEN(D2100), RCV(D2200), SND(D2400), CLOSE(D2600) 실행 직전 줄에 빠짐없이 MOV K0 배치!',
+    ev:'구글 닥스 실패 #6'
+  },
+  {
+    id:'03', cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'커넥션 번호 불일치 (파라미터 K2 vs 래더 K3 혼선) & Unpassive 모드 검증',
+    analogy:'2번 창구(K2)를 열어두고 직원은 계속 3번 창구(K3)에 가서 손님을 찾은 상황입니다.',
+    bad:'External Device는 Connection No.2(Port 5010)인데 래더 일부에 K3 또는 SD1504.2(.2=Conn3) 입력 / Fullpassive 혼동',
+    good:'No.2 = Unpassive Connection Module (Socket Communication, TCP, 5010) = 모든 명령어 K2 = 특수 레지스터 .1 (SD1504.1) 100% 통일!',
+    ev:'구글 닥스 실패 #3 + 12/22 Ethernet Configuration 실화면 확인'
+  },
+  {
+    id:'02', cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'CPU 정지 에러 (H3200) — 이전 프로젝트 글로벌 라벨(GLBLINF.IFG) 잔류 충돌',
+    analogy:'새 앱을 깔았는데 옛날 캐시 파일이 남아서 폰이 부팅하자마자 멈춰(STOP) 버린 상태입니다.',
+    bad:'Program만 부분 쓰기 → 이전 글로벌 라벨 파일과 충돌해 CPU ERR 점등 & STOP (래더 1줄도 안 돔)',
+    good:'[Online] → [Write to PLC] 시 반드시 Parameter + Program 전체 쓰기(또는 메모리 클리어) 후 전면 스위치 RESET 3초 → RUN!',
+    ev:'구글 닥스 실패 #2 (실물 R04ENCPU H3200 해결 이력)'
+  },
+  {
+    id:'01', cat:'plc-p', catLabel:'PLC 파라미터·에러',
+    title:'Q시리즈 교재 주소(SD1282.1, U0)를 iQ-R(R04ENCPU)에 그대로 사용',
+    analogy:'아이폰(iQ-R)에 안드로이드 충전기(Q시리즈 특수 레지스터)를 꽂아 전원이 아예 안 들어온 격입니다.',
+    bad:'Q시리즈용 SD1282.1, SD1286.1 과 따옴표 없는 U0 를 입력 → 컴파일/동작 전면 실패',
+    good:'iQ-R 전용 쌍따옴표 "U0" + 공식 내장 이더넷 레지스터 SD1504.1(오픈완료) / SD1505.1(오픈요구) + 실기 검증 SM412(↑) 사용!',
+    ev:'구글 닥스 실패 #1 + 12/22 실기 검증'
+  }
+];
+
+let activeCat = 'all';
+function setFilter(cat, btn){
+  activeCat = cat;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards();
+}
+function renderCards(){
+  const q = (document.getElementById('q').value || '').trim().toLowerCase();
+  const list = ERRORS.filter(e => {
+    const okCat = activeCat === 'all' || (activeCat === 'new' ? !!e.isNew : e.cat === activeCat);
+    const okQ = !q || (e.id + e.title + e.analogy + e.bad + e.good + e.ev).toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+  document.getElementById('cards').innerHTML = list.map(e => `
+    <div class="ecard ${e.isNew ? 'is-new' : ''}">
+      <div class="ehead">
+        <div class="etitle">
+          <span class="enum">#${e.id}</span>
+          ${e.isNew ? '<span class="new-badge">NEW · 12/21~22 실기</span>' : ''}
+          <span>${e.title}</span>
+        </div>
+        <span class="cat ${e.cat}">${e.catLabel}</span>
+      </div>
+      <div class="ebody">
+        <div class="analogy"><b>💡 1줄 번역:</b> ${e.analogy}</div>
+        <div class="ba-grid">
+          <div class="ba bad"><span class="ba-label">❌ 실패 원인 (Before)</span>${e.bad}</div>
+          <div class="ba good"><span class="ba-label">✅ 최종 해결 (After · 실기 검증)</span>${e.good}</div>
+        </div>
+        <div class="evidence">📌 검증 근거: ${e.ev}</div>
+      </div>
+    </div>
+  `).join('') || '<div class="cmp-box" style="text-align:center;color:var(--muted)">검색 결과가 없습니다.</div>';
+}
+
+// ===== LIVE SIMULATOR =====
+let wasteCnt = 0, proRxCnt = 0;
+function spawnDot(laneId, cls){
+  const lane = document.getElementById(laneId);
+  const d = document.createElement('div');
+  d.className = 'ping-dot ' + cls;
+  lane.appendChild(d);
+  setTimeout(()=>d.remove(), 800);
+}
+setInterval(()=>{
+  wasteCnt++;
+  document.getElementById('old-waste').textContent = wasteCnt;
+  spawnDot('lane-old', 'waste');
+}, 1000);
+
+function sendRobotSignal(){
+  proRxCnt++;
+  document.getElementById('pro-rx').textContent = proRxCnt;
+  document.getElementById('pro-msg').innerHTML = '<b style="color:#7dd3fc">📘 이론상 SD1506.1 ON (단, 우리 R04ENCPU 실물 미동작!)</b>';
+  spawnDot('lane-pro', 'event');
+  setTimeout(()=>{ document.getElementById('pro-msg').textContent = '이벤트 플래그(SD1506.1) 대기'; }, 1400);
+
+  document.getElementById('old-msg').innerHTML = '<b style="color:#6ee7b7">✅ 다음 1초 클럭(SM412↑) + Mutex → D2310=50("2") 수신 성공!</b>';
+  setTimeout(()=>{
+    document.getElementById('old-msg').textContent = '1초 상승펄스(SM412↑) + Mutex 안전 수신 대기...';
+  }, 1400);
+}
+function resetSim(){
+  wasteCnt = 0; proRxCnt = 0;
+  document.getElementById('old-waste').textContent = 0;
+  document.getElementById('pro-rx').textContent = 0;
+}
+
+renderCards();
+</script>
+</body>
+</html>
