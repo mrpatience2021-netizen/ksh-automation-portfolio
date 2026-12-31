@@ -293,19 +293,10 @@ export const BRILS_FINAL_GALLERY: BrilsFinalGalleryItem[] = [
  */
 export const BRILS_FINAL_VIDEOS: BrilsFinalVideoItem[] = [
   {
-    id: 'full-cycle-demo',
-    title: '실물 라이브 시연 ① — 1사이클 풀 시퀀스 (투입 → 서보 컨베이어 → 2×2 적재)',
-    subtitle:
-      'PLC→로봇 "(1)" 공급구 투입 · R04ENCPU 컨베이어/RD77MS2 2축 서보 정렬 · "(2)" 반출 · Tool 좌표계 2×2 팔레트 적재 후 "2" 회신 (2.0× 편집)',
-    duration: '00:28 · 2.0× · 720p',
-    src: '/media/brils-final/brils-final-full-cycle.mp4',
-    poster: '/media/brils-final/poster-full-cycle.jpg',
-  },
-  {
     id: 'pallet-2x2-full-demo',
-    title: '실물 라이브 시연 ② — 2×2 단층 연속 팔레타이징 & 4/4 만재 달성 ("5" H35)',
+    title: '실물 라이브 시연 — 2×2 단층 연속 팔레타이징 & 4/4 만재 달성 ("5" H35)',
     subtitle:
-      '12/31 기업초청 당일 실물 연속 구동 — 3번 칸 적재 → 4번째 투입·서보 이송 → 4번 칸(Tool Y-62/Z+70mm) 안착 및 만재 "5"(H35) 완료 (2.5× 편집)',
+      '12/31 기업초청 당일 실물 연속 구동 — 3번 칸 적재 → 4번째 공급구 투입("(1)") · R04ENCPU 컨베이어/RD77MS2 서보 정렬 → 4번 칸(Tool Y-62/Z+70mm) 안착 및 만재 "5"(H35) 완료 (2.5× 편집)',
     duration: '00:30 · 2.5× · 720p',
     src: '/media/brils-final/brils-final-2x2-full.mp4',
     poster: '/media/brils-final/poster-2x2-full.jpg',

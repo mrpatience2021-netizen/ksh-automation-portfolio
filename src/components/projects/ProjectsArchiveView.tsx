@@ -208,7 +208,7 @@ export default function ProjectsArchiveView() {
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#2563EB]/80 border border-white/15 text-slate-100 text-xs font-display font-bold transition"
                   >
                     <Film className="w-4 h-4 text-sky-300" />
-                    실물 시연 영상 ({BRILS_FINAL_VIDEOS.length}편)
+                    실물 시연 영상
                   </a>
                 )}
                 {certItem && (
@@ -417,13 +417,27 @@ export default function ProjectsArchiveView() {
                 실물 MELSEC R04ENCPU · RD77MS2 서보 · BRILS 6축 협동로봇 · OnRobot RG2 연속 구동 기록입니다.
               </p>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div
+              className={
+                BRILS_FINAL_VIDEOS.length === 1
+                  ? 'grid grid-cols-1 gap-4'
+                  : 'grid grid-cols-1 lg:grid-cols-2 gap-4'
+              }
+            >
               {BRILS_FINAL_VIDEOS.map((vid) => (
                 <article
                   key={vid.id}
-                  className="rounded-3xl bg-white border border-slate-200/90 hover:border-[#2563EB]/45 overflow-hidden shadow-sm transition flex flex-col"
+                  className={`rounded-3xl bg-white border border-slate-200/90 hover:border-[#2563EB]/45 overflow-hidden shadow-sm transition ${
+                    BRILS_FINAL_VIDEOS.length === 1
+                      ? 'grid grid-cols-1 lg:grid-cols-12'
+                      : 'flex flex-col'
+                  }`}
                 >
-                  <div className="relative bg-[#0b1120] aspect-video">
+                  <div
+                    className={`relative bg-[#0b1120] aspect-video ${
+                      BRILS_FINAL_VIDEOS.length === 1 ? 'lg:col-span-7' : ''
+                    }`}
+                  >
                     <video
                       src={vid.src}
                       poster={vid.poster}
@@ -437,21 +451,55 @@ export default function ProjectsArchiveView() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#dce9ff] text-[#004ac6] font-mono text-[10px] font-bold">
-                        {vid.duration}
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-500">
-                        VIEW-ONLY · H.264 MUTED
-                      </span>
+                  <div
+                    className={`p-5 sm:p-6 flex flex-col justify-between gap-4 ${
+                      BRILS_FINAL_VIDEOS.length === 1 ? 'lg:col-span-5' : 'flex-1'
+                    }`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#dce9ff] text-[#004ac6] font-mono text-[10.5px] font-bold">
+                          {vid.duration}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-500">
+                          VIEW-ONLY · H.264 MUTED
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="font-display text-base sm:text-lg font-bold text-[#141923] leading-snug">
+                          {vid.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">
+                          {vid.subtitle}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-display text-sm sm:text-base font-bold text-[#141923]">
-                        {vid.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed mt-1">{vid.subtitle}</p>
-                    </div>
+
+                    {BRILS_FINAL_VIDEOS.length === 1 && (
+                      <div className="rounded-2xl bg-[#f8f9ff] border border-slate-200/80 p-3.5 space-y-2 text-xs">
+                        <div className="font-mono text-[10px] font-bold text-[#004ac6]">
+                          HIGHLIGHT TIMELINE (2.5×)
+                        </div>
+                        <ul className="space-y-1.5 text-slate-700">
+                          <li className="flex items-start gap-2">
+                            <span className="font-mono text-[10.5px] font-bold text-[#2563EB] shrink-0">00–07s</span>
+                            <span>SLOT 3/4 · Tool Z+70mm 3번 칸 적재 → &quot;2&quot; 완료 회신</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <span className="font-mono text-[10.5px] font-bold text-[#0284C7] shrink-0">07–14s</span>
+                            <span>CYCLE 4 · &quot;(1)&quot; 공급구 자동 투입 · 타워 램프 정상 운전</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <span className="font-mono text-[10.5px] font-bold text-violet-700 shrink-0">14–21s</span>
+                            <span>R04ENCPU 3-POU 시퀀스 · RD77MS2 1단 창고 정밀 정지</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <span className="font-mono text-[10.5px] font-bold text-emerald-700 shrink-0">21–30s</span>
+                            <span>SLOT 4/4 · Tool Y-62/Z+70mm 마지막 칸 안착 · 만재 &quot;5&quot;(H35)</span>
+                          </li>
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}
