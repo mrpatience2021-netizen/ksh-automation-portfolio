@@ -216,12 +216,12 @@ export const CUSTOM_TOOLS_ARCHIVE: CustomToolProject[] = [
     status: '운영 중 · v2.0',
     title: 'Electrical Academy v2 · 전기·제어판넬 Lv.0~Lv.4 통합 시뮬레이터',
     summary:
-      '480V 제어판넬 7대 핵심 기기(MCCB·ELB·MC·EOCR·VFD·Relay·SMPS)의 실물 사진 핫스팟·배선 흐름도·X-Ray 내부 원리 3-in-1 연동과 3상 Y/Δ, 모터 4총사, 계측공구·LOTO 안전, 고장 진단 퀴즈(24문항)·면접 15초 카드(26장)를 하나로 통합한 초경량 인터랙티브 학습 웹앱.',
-    stack: ['HTML5 Canvas', 'X-Ray Simulation', 'Zero-Build Static', '480V · LOTO Drill'],
+      '480V 제어판넬 7대 핵심 기기(MCCB·ELB·MC·EOCR·VFD·Relay·SMPS)의 실물 사진 핫스팟·배선 흐름도·X-Ray 내부 원리 3-in-1 연동과 3상 Y/Δ, 모터 4총사, 계측공구·LOTO 안전, 한·미 보전 영문 용어 19선(암기 가리기), 고장 진단 퀴즈(30문항)·면접 15초 카드(34장)를 하나로 통합한 초경량 인터랙티브 학습 웹앱.',
+    stack: ['HTML5 Canvas', 'X-Ray Simulation', 'US Factory Terms 19', '480V · LOTO Drill'],
     features: [
       'Lv.0~Lv.4 5단계 시뮬레이터 & 직관 / 현장 480V / 면접 15초 3단 해설 전환',
-      '제어판넬 7대 기기 실물 사진(13종) · 연쇄 차단 배선 흐름 · X-Ray 내부 원리 연동',
-      '전 레벨 고장 진단 퀴즈 24문항 & 자동 저장 면접 플래시카드 26장 내장',
+      '제어판넬 7대 기기 실물 사진(13종) · 연쇄 차단 배선 흐름 · 한·미 보전 영문 용어 19선',
+      '전 레벨+US 용어 고장 진단 퀴즈 30문항 & 자동 저장 면접 플래시카드 34장 내장',
     ],
     href: '/plc#electrical-academy',
     hrefLabel: 'PLC 랩에서 전체화면 실행',

@@ -236,15 +236,35 @@
 
       <h3 class="sub-heading">⚖️ 면접관 단골 꼬리질문 — "둘의 차이" 4대 핵심 비교</h3>
       <div class="compare-grid" id="compare-grid"></div>
+
+      <h3 class="sub-heading">🇺🇸 한·미 공장 보전 영문 용어 사전 (19선 · 아진조지아 현장 대비)</h3>
+      <div class="us-terms-shell" id="us-terms-shell">
+        <div class="us-terms-toolbar">
+          <div class="seg-toggle" id="us-terms-cat-pills" role="group" aria-label="영문 용어 분류 필터"></div>
+          <div class="us-terms-controls">
+            <input
+              type="search"
+              id="us-terms-search"
+              class="us-terms-search"
+              placeholder="한국어·영문·뜻 검색 (예: VFD, 컨택터, 후크메타)..."
+              aria-label="영문 용어 검색"
+            />
+            <button type="button" class="btn-subtle" id="us-terms-hide-btn" aria-pressed="false">
+              🙈 영문 가리기 (암기 테스트)
+            </button>
+          </div>
+        </div>
+        <div class="us-terms-grid" id="us-terms-grid"></div>
+      </div>
     </section>
 
     <!-- ==================== PILLAR 03: UNIFIED FIELD DRILL ==================== -->
     <section class="pillar-section" id="pillar-drill" hidden aria-label="통합 고장 진단 퀴즈 및 면접 플래시카드">
       <div class="section-hero">
         <div>
-          <div class="card-eyebrow" style="color:#93c5fd;">PILLAR 03 · UNIFIED FIELD DRILL (LV.0 ~ LV.4)</div>
-          <h2>전 레벨 고장 진단 퀴즈(24문항) &amp; 면접 15초 플래시카드(26장)</h2>
-          <p>레벨별 필터로 취약한 파트만 집중 훈련하거나 전체 모드로 면접 직전 최종 점검을 수행하세요.</p>
+          <div class="card-eyebrow" style="color:#93c5fd;">PILLAR 03 · UNIFIED FIELD DRILL (LV.0 ~ LV.4 + US)</div>
+          <h2>전 레벨 고장 진단 퀴즈(30문항) &amp; 면접 15초 플래시카드(34장)</h2>
+          <p>레벨별·US 영문 용어 필터로 취약한 파트만 집중 훈련하거나 전체 모드로 면접 직전 최종 점검을 수행하세요.</p>
         </div>
         <div class="seg-toggle" id="drill-level-pills" role="group" aria-label="드릴 레벨 필터">
           <button type="button" class="seg-btn is-active" data-drill-level="ALL">전체</button>
@@ -253,6 +273,7 @@
           <button type="button" class="seg-btn" data-drill-level="Lv.2">Lv.2 3상·YΔ</button>
           <button type="button" class="seg-btn" data-drill-level="Lv.3">Lv.3 모터·OC</button>
           <button type="button" class="seg-btn" data-drill-level="Lv.4">Lv.4 공구·LOTO</button>
+          <button type="button" class="seg-btn" data-drill-level="US">🇺🇸 US 용어</button>
         </div>
       </div>
 
@@ -260,7 +281,7 @@
         <article class="bento-card">
           <div class="card-head">
             <div>
-              <div class="card-eyebrow" id="quiz-total-eyebrow">TROUBLESHOOTING QUIZ · 24 MISSIONS</div>
+              <div class="card-eyebrow" id="quiz-total-eyebrow">TROUBLESHOOTING QUIZ · 30 MISSIONS</div>
               <h3 class="card-title">현장 증상·원리 진단 미션</h3>
             </div>
             <button type="button" class="btn-subtle" id="quiz-reset-btn">↺ 점수 초기화</button>
@@ -268,7 +289,7 @@
 
           <div class="quiz-symptom-box">
             <div class="quiz-meta-row">
-              <span id="quiz-counter">MISSION 1 / 24</span>
+              <span id="quiz-counter">MISSION 1 / 30</span>
               <span id="quiz-score-badge">정답 0 / 0 완료</span>
             </div>
             <p class="quiz-symptom-text" id="quiz-symptom"></p>
@@ -291,7 +312,7 @@
         <article class="fc-card-surface">
           <div class="card-head" style="margin-bottom:0;">
             <div>
-              <div class="card-eyebrow" id="fc-total-eyebrow">INTERVIEW FLASHCARDS · 26 CARDS</div>
+              <div class="card-eyebrow" id="fc-total-eyebrow">INTERVIEW FLASHCARDS · 34 CARDS</div>
               <h3 class="card-title">면접 15초 구술 암기 카드</h3>
             </div>
             <div class="seg-toggle">
@@ -301,14 +322,14 @@
           </div>
 
           <div>
-            <div class="insp-label"><span id="fc-progress-text">암기 완료 0 / 26 (0%)</span><span>자동 저장됨</span></div>
+            <div class="insp-label"><span id="fc-progress-text">암기 완료 0 / 34 (0%)</span><span>자동 저장됨</span></div>
             <div class="fc-progress-track"><div class="fc-progress-fill" id="fc-progress-bar"></div></div>
           </div>
 
           <div class="fc-card-box" id="fc-card">
             <div class="fc-card-top">
               <span class="fc-cat-pill" id="fc-category">Lv.0 전기 기초</span>
-              <span id="fc-counter">1 / 26</span>
+              <span id="fc-counter">1 / 34</span>
             </div>
             <p class="fc-q-text" id="fc-question"></p>
             <div>
@@ -347,6 +368,7 @@
   <script src="data/cartridge-3phase.js"></script>
   <script src="data/cartridge-motors.js"></script>
   <script src="data/cartridge-tools-loto.js"></script>
+  <script src="data/cartridge-us-terms.js"></script>
 
   <script src="engine/panel-state.js"></script>
   <script src="engine/panel-map-canvas.js"></script>
@@ -360,7 +382,7 @@
   <script src="engine/app.js"></script>
   <script>
     (function () {
-      if (window.self === window.top) {
+      if (window.self === window.top && window.location.protocol !== 'file:') {
         var backLink = document.getElementById('portfolio-back-link');
         if (backLink) {
           backLink.hidden = false;

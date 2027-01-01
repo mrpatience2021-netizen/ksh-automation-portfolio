@@ -297,25 +297,122 @@
           cmpGrid.appendChild(card);
         });
       }
+
+      // Build US Factory Maintenance English Glossary (19 terms)
+      const usData = global.CARTRIDGE_US_TERMS;
+      const usCatWrap = document.getElementById('us-terms-cat-pills');
+      const usGrid = document.getElementById('us-terms-grid');
+      const usSearch = document.getElementById('us-terms-search');
+      const usHideBtn = document.getElementById('us-terms-hide-btn');
+      if (usData && usCatWrap && usGrid) {
+        let activeCat = 'ALL';
+        let query = '';
+        let hideEnglish = false;
+
+        function renderUsTerms() {
+          const q = query.trim().toLowerCase();
+          const list = usData.terms.filter(function (t) {
+            if (activeCat !== 'ALL' && t.cat !== activeCat) return false;
+            if (!q) return true;
+            return (
+              t.kr.toLowerCase().indexOf(q) !== -1 ||
+              t.en.toLowerCase().indexOf(q) !== -1 ||
+              t.pron.toLowerCase().indexOf(q) !== -1 ||
+              t.desc.toLowerCase().indexOf(q) !== -1 ||
+              t.catLabel.toLowerCase().indexOf(q) !== -1
+            );
+          });
+
+          usGrid.innerHTML = '';
+          if (!list.length) {
+            usGrid.innerHTML = '<div class="us-terms-empty">검색 결과가 없습니다. 다른 키워드(예: VFD, 컨택터, LOTO)를 입력해 보세요.</div>';
+            return;
+          }
+
+          list.forEach(function (t) {
+            const card = document.createElement('article');
+            card.className = 'us-term-card' + (hideEnglish ? ' is-masked' : '');
+            card.innerHTML =
+              '<div class="us-term-top">' +
+              '<span class="us-term-cat cat-' + t.cat + '">' + t.catLabel + '</span>' +
+              '<span class="us-term-kr">' + t.kr + '</span>' +
+              '</div>' +
+              '<button type="button" class="us-term-en-box" title="클릭하여 영문 용어 확인/가리기">' +
+              '<span class="us-term-en">' + t.en + '</span>' +
+              '<span class="us-term-pron">' + t.pron + '</span>' +
+              '<span class="us-term-cover">클릭하여 미국 영문 확인</span>' +
+              '</button>' +
+              '<p class="us-term-desc">' + t.desc + '</p>';
+
+            const enBtn = card.querySelector('.us-term-en-box');
+            if (enBtn) {
+              enBtn.addEventListener('click', function () {
+                if (!hideEnglish) return;
+                card.classList.toggle('is-revealed');
+              });
+            }
+            usGrid.appendChild(card);
+          });
+        }
+
+        usCatWrap.innerHTML = '';
+        usData.categories.forEach(function (cat) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'seg-btn' + (cat.id === 'ALL' ? ' is-active' : '');
+          btn.textContent = cat.label;
+          btn.addEventListener('click', function () {
+            activeCat = cat.id;
+            usCatWrap.querySelectorAll('.seg-btn').forEach(function (b) {
+              b.classList.toggle('is-active', b === btn);
+            });
+            renderUsTerms();
+          });
+          usCatWrap.appendChild(btn);
+        });
+
+        if (usSearch) {
+          usSearch.addEventListener('input', function (ev) {
+            query = ev.target.value || '';
+            renderUsTerms();
+          });
+        }
+
+        if (usHideBtn) {
+          usHideBtn.addEventListener('click', function () {
+            hideEnglish = !hideEnglish;
+            usHideBtn.setAttribute('aria-pressed', hideEnglish ? 'true' : 'false');
+            usHideBtn.classList.toggle('is-active-toggle', hideEnglish);
+            usHideBtn.textContent = hideEnglish ? '👁 영문 모두 보이기' : '🙈 영문 가리기 (암기 테스트)';
+            renderUsTerms();
+          });
+        }
+
+        renderUsTerms();
+      }
     }
 
-    // Merge all 5 levels' quizzes & flashcards for Unified Field Drill
+    // Merge all 5 levels + US terms quizzes & flashcards for Unified Field Drill
     const lv1Quizzes = cartridge.quizzes.map(function (q) { return Object.assign({ level: 'Lv.1' }, q); });
     const lv1Flashcards = cartridge.flashcards.map(function (c) { return Object.assign({ level: 'Lv.1' }, c); });
+    const usQuizzes = (global.CARTRIDGE_US_TERMS && global.CARTRIDGE_US_TERMS.quizzes) || [];
+    const usFlashcards = (global.CARTRIDGE_US_TERMS && global.CARTRIDGE_US_TERMS.flashcards) || [];
 
     const allQuizzes = []
       .concat(global.CARTRIDGE_BASICS.quizzes)
       .concat(lv1Quizzes)
       .concat(global.CARTRIDGE_3PHASE.quizzes)
       .concat(global.CARTRIDGE_MOTORS.quizzes)
-      .concat(global.CARTRIDGE_TOOLS_LOTO.quizzes);
+      .concat(global.CARTRIDGE_TOOLS_LOTO.quizzes)
+      .concat(usQuizzes);
 
     const allFlashcards = []
       .concat(global.CARTRIDGE_BASICS.flashcards)
       .concat(lv1Flashcards)
       .concat(global.CARTRIDGE_3PHASE.flashcards)
       .concat(global.CARTRIDGE_MOTORS.flashcards)
-      .concat(global.CARTRIDGE_TOOLS_LOTO.flashcards);
+      .concat(global.CARTRIDGE_TOOLS_LOTO.flashcards)
+      .concat(usFlashcards);
 
     // Bind Global & Course Rail Controls
     document.querySelectorAll('.pillar-btn').forEach(function (btn) {

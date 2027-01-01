@@ -61,19 +61,19 @@ export const ELECTRICAL_ACADEMY_LAB: PortableLabConfig = {
   id: 'electrical-academy',
   shortLabel: '전기·판넬 v2',
   badge: 'NEW · 480V FIELD LAB',
-  status: 'Lv.0~Lv.4 · 실물 13종 · 퀴즈 24 · 카드 26',
+  status: 'Lv.0~Lv.4 · US 용어 19선 · 퀴즈 30 · 카드 34',
   title: 'Electrical Academy v2 · 전기·제어판넬 Lv.0~Lv.4 통합 시뮬레이터',
-  subtitle: '실물 사진 핫스팟 + 3Φ 480V 배선 흐름도 + X-Ray 내부 원리 · 3상 Y/Δ · 모터 4총사 · LOTO 안전',
+  subtitle: '실물 사진 핫스팟 + 3Φ 480V 배선 흐름도 + X-Ray 내부 원리 · 한·미 보전 영문 용어 19선 · LOTO',
   description:
-    '산업 현장 설비 보전·제어판넬 실무를 Lv.0(전기 기초·4대 사고)부터 Lv.1(7대 기기 사진·흐름·X-Ray 3-in-1), Lv.2(3상·Y/Δ 결선), Lv.3(모터 4총사·VFD OC), Lv.4(계측공구·LOTO Zero V)와 통합 고장 진단 퀴즈 24문항·면접 15초 카드 26장으로 훈련하는 제로빌드 인터랙티브 랩입니다.',
+    '산업 현장 설비 보전·제어판넬 실무를 Lv.0(전기 기초·4대 사고)부터 Lv.1(7대 기기 사진·흐름·X-Ray 3-in-1), Lv.2(3상·Y/Δ 결선), Lv.3(모터 4총사·VFD OC), Lv.4(계측공구·LOTO Zero V), 한·미 공장 보전 영문 용어 19선(암기 가리기) 및 통합 퀴즈 30문항·면접 카드 34장으로 훈련하는 제로빌드 인터랙티브 랩입니다.',
   url: '/labs/electrical-academy/index.html',
   highlights: [
     'Lv.0~Lv.4 5단계 인터랙티브 시뮬레이터',
     '제어판넬 7대 기기 실물 사진·흐름·X-Ray 3-in-1',
-    '직관 / 현장 480V / 면접 15초 3모드 전환 + 다크 HMI',
-    '고장 진단 퀴즈 24문항 & 면접 플래시카드 26장',
+    '한·미 공장 보전 영문 용어 19선 (영문 가리기 암기)',
+    '고장 진단 퀴즈 30문항 & 면접 플래시카드 34장',
   ],
-  techTags: ['480V Control Panel', 'Photo · Flow · X-Ray', '3-Phase Y/Δ · Motors', 'LOTO & Field Drill'],
+  techTags: ['480V Control Panel', 'Photo · Flow · X-Ray', 'US Factory Terms 19', 'LOTO & Field Drill'],
 };
 
 export const PORTABLE_LABS: PortableLabConfig[] = [BRILS_3D_LAB, BRILS_WORKBENCH_LAB];

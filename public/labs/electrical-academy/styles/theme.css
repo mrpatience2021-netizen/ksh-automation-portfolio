@@ -2316,3 +2316,182 @@ button, input {
     height: 230px;
   }
 }
+
+
+/* ===== US Factory Maintenance English Glossary (02 Reference) ===== */
+.us-terms-shell {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.us-terms-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.us-terms-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.us-terms-search {
+  min-width: 240px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-sub);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.us-terms-search:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-soft);
+}
+
+#us-terms-hide-btn.is-active-toggle {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.us-terms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1020px) {
+  .us-terms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .us-terms-grid { grid-template-columns: 1fr; }
+}
+
+.us-term-card {
+  background: var(--surface-sub);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.us-term-card:hover {
+  border-color: var(--accent-blue);
+  transform: translateY(-1px);
+}
+
+.us-term-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.us-term-cat {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+.us-term-cat.cat-safety { background: var(--accent-red-soft); color: var(--accent-red); }
+.us-term-cat.cat-electric { background: var(--accent-blue-soft); color: var(--accent-blue); }
+.us-term-cat.cat-pneumatic { background: var(--accent-green-soft); color: var(--accent-green); }
+.us-term-cat.cat-tools { background: var(--accent-amber-soft); color: var(--accent-amber); }
+
+.us-term-kr {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.us-term-en-box {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: default;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.us-term-card.is-masked .us-term-en-box {
+  cursor: pointer;
+  border-style: dashed;
+  border-color: var(--accent-blue);
+}
+
+.us-term-en {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--accent-blue);
+  line-height: 1.3;
+}
+
+.us-term-pron {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.us-term-cover {
+  display: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  padding: 5px 0;
+  text-align: center;
+}
+
+.us-term-card.is-masked:not(.is-revealed) .us-term-en,
+.us-term-card.is-masked:not(.is-revealed) .us-term-pron {
+  display: none;
+}
+
+.us-term-card.is-masked:not(.is-revealed) .us-term-cover {
+  display: block;
+}
+
+.us-term-card.is-masked.is-revealed .us-term-en-box {
+  border-style: solid;
+  border-color: var(--accent-green);
+}
+
+.us-term-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.us-terms-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
